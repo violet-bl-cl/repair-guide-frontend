@@ -5,4 +5,6 @@ export const brandNames: Record<number, string> = {
   4: 'Huawei',
   5: 'Nokia',
   6: 'Lenovo',
+  7: 'Honor (Huawei)',
+  8: 'Xiaomi',
 }

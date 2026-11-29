@@ -12,8 +12,9 @@ body {
   background-color: hsla(0, 0%, 100%, 1);
   color: hsla(0, 0%, 0%, 1);
   width: calc(100% - 500px);
-  margin: auto;
-  /* Cancel the padding Nuxt UI adds to body when an overlay locks scrolling */
+  /* Ignore the margin/padding the overlay scroll-lock adds */
+  margin-left: auto !important;
+  margin-right: auto !important;
   padding-right: 0 !important;
 }
 
@@ -23,9 +24,9 @@ body {
   align-items: center;
   margin: 0 auto;
   padding: 0 2rem 2rem 2rem;
-  /* font-weight: normal; */
   width: 100%;
-  min-height: 100dvh;
+  height: 100dvh;
+  overflow: hidden;
 }
 
 @media (hover: hover) {

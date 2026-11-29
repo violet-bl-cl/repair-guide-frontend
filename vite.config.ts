@@ -11,7 +11,9 @@ export default defineConfig({
   plugins: [
     vue(),
     vueJsx(),
-    nuxt(),
+    nuxt({
+      colorMode: false,
+    }),
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',

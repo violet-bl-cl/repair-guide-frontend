@@ -11,4 +11,10 @@ export const partTypes: Record<number, string> = {
   10: 'Glass Screen',
   11: 'LCD Panel',
   12: 'Sim Tray',
+  13: 'Camera Flash',
+  14: 'Proximity Sensor',
+  15: 'Speaker',
+  16: 'Screen Soft Oled',
+  17: 'Screen Hard Oled',
+  18: 'Screen OEM',
 }

@@ -3,6 +3,7 @@
     class="z-50"
     v-model:open="open"
     side="right"
+    modal="false"
     title="Print label"
     description="Review the part details before printing."
   >
