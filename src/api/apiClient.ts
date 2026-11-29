@@ -1,3 +1,4 @@
+import { clearSession, getToken } from '@/auth/authStorage'
 import axios from 'axios'
 
 export const apiClient = axios.create({
@@ -8,11 +9,17 @@ export const apiClient = axios.create({
 })
 
 apiClient.interceptors.request.use((config) => {
-  const token = localStorage.getItem('access_token')
-
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`
-  }
-
+  const token = getToken()
+  if (token) config.headers.Authorization = `Bearer ${token}`
   return config
 })
+
+;(apiClient.interceptors.response.use((res) => res),
+  (error: any) => {
+    const isLogin = error.config?.url?.includes('/auth/login')
+    if (error.response?.status === 401 && !isLogin) {
+      clearSession()
+      window.location.assign('/login')
+    }
+    return Promise.reject(error)
+  })

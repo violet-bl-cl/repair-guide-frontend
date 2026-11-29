@@ -4,6 +4,7 @@ import DeviceRepair from '../views/DeviceRepair.vue'
 import DeviceScanner from '../views/DeviceScan.vue'
 import DashBoard from '@/views/DashBoard.vue'
 import RepairServices from '@/views/RepairServices.vue'
+import { getToken } from '@/auth/authStorage.ts'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -33,15 +34,21 @@ const router = createRouter({
       name: 'main',
       component: DashBoard,
     },
-    // {
-    //   path: '/about',
-    //   name: 'about',
-    //   // route level code-splitting
-    //   // this generates a separate chunk (About.[hash].js) for this route
-    //   // which is lazy-loaded when the route is visited.
-    //   component: () => import('../views/AboutView.vue'),
-    // },
+    {
+      path: '/login',
+      name: 'login',
+      component: () => import('@/views/LoginView.vue'),
+      meta: { public: true },
+    },
   ],
+})
+
+router.beforeEach((to) => {
+  const loggedIn = !!getToken() // also catches an expired token on every navigation
+  if (!to.meta.public && !loggedIn) {
+    return { name: 'login', query: { redirect: to.fullPath } }
+  }
+  if (to.name === 'login' && loggedIn) return '/'
 })
 
 export default router

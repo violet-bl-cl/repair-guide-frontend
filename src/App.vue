@@ -1,19 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { exportParts } from './api/partPriceApi'
+import { useAuth } from './auth/useAuth'
 
-const menus = [
-  { label: '', icons: 'i-lucide-coins', to: '/repair-services' },
-  { label: '', icon: 'i-lucide-circle-dollar-sign', to: '/part-repair' },
-  { label: '', icon: 'i-lucide-users-round', to: '/customer-list' },
-  { label: '', icon: 'i-lucide-database-search', to: '/part-list' },
-  { label: '', icon: 'i-lucide-scan-qr-code', to: '/part-scan' },
-  {
-    label: '',
-    icon: 'i-lucide-sheet',
-    onSelect: () => handleExport(),
-  },
-]
+const { isAuthenticated, profile, loadProfile, logout } = useAuth()
+
 const isExporting = ref(false)
 const exportFileName = computed(
   () => `all-device-parts-${new Date().toISOString().slice(0, 10)}.xlsx`,
@@ -38,11 +29,36 @@ async function handleExport(): Promise<void> {
     isExporting.value = false
   }
 }
+
+const menus = computed(() => [
+  { label: '', icon: 'i-lucide-coins', to: '/repair-services' }, // was "icons" (typo)
+  { label: '', icon: 'i-lucide-circle-dollar-sign', to: '/part-repair' },
+  { label: '', icon: 'i-lucide-users-round', to: '/customer-list' },
+  { label: '', icon: 'i-lucide-database-search', to: '/part-list' },
+  { label: '', icon: 'i-lucide-scan-qr-code', to: '/part-scan' },
+  {
+    label: '',
+    icon: 'i-lucide-sheet',
+    onSelect: () => handleExport(),
+  },
+])
+
+// same items plus logout, for the mobile side menu
+const mobileMenus = computed(() => [
+  ...menus.value,
+  {
+    label: 'Logout',
+    icon: 'i-lucide-log-out',
+    onSelect: () => logout(),
+  },
+])
+
+onMounted(loadProfile)
 </script>
 
 <template>
   <UApp :toaster="{ position: 'top-center' }">
-    <UHeader>
+    <UHeader v-if="isAuthenticated">
       <template #left>
         <RouterLink to="/" class="flex items-center gap-2">
           <img src="/centuryImgbw.png" alt="Dashboard" class="h-8 w-auto" />
@@ -52,11 +68,22 @@ async function handleExport(): Promise<void> {
       <UNavigationMenu :items="menus" />
 
       <template #right>
-        <UColorModeButton />
+        <span v-if="profile" class="hidden text-sm text-muted sm:inline">
+          {{ profile.username }}
+        </span>
+        <UButton
+          icon="i-lucide-log-out"
+          label="Logout"
+          color="neutral"
+          variant="outline"
+          size="sm"
+          class="hidden sm:inline-flex"
+          @click="logout"
+        />
       </template>
 
       <template #body>
-        <UNavigationMenu :items="menus" orientation="vertical" class="-mx-2.5" />
+        <UNavigationMenu :items="mobileMenus" orientation="vertical" class="-mx-2.5" />
       </template>
     </UHeader>
 
@@ -65,5 +92,3 @@ async function handleExport(): Promise<void> {
     </UMain>
   </UApp>
 </template>
-
-<style scoped></style>
