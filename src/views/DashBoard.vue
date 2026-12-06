@@ -8,9 +8,16 @@ import {
   Tooltip,
   type ChartOptions,
 } from 'chart.js'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Bar } from 'vue-chartjs'
-import { getQuantitiesByBrand, type BrandQuantity } from '@/api/partPriceApi'
+import type { TableColumn } from '@nuxt/ui'
+import axios from 'axios'
+import {
+  getPartsByEditDate,
+  getQuantitiesByBrand,
+  type BrandQuantity,
+  type Part,
+} from '@/api/partPriceApi'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend)
 
@@ -24,6 +31,13 @@ const screenPartId = 1
 const chartRows = ref<BrandQuantity[]>([])
 const loading = ref(true)
 const error = ref('')
+const recentParts = ref<Part[]>([])
+const recentPartsTotal = ref(0)
+const recentPartsPage = ref(1)
+const recentPartsPageSize = 10
+const recentPartsLoading = ref(true)
+const recentPartsError = ref('')
+let recentPartsController: AbortController | null = null
 
 const brandCharts = computed(() =>
   brands.map((brand) => {
@@ -75,6 +89,36 @@ const chartOptions: ChartOptions<'bar'> = {
   },
 }
 
+const recentEdits = computed(() => recentParts.value)
+
+function formatEditDate(value?: string) {
+  if (!value) return '—'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '—'
+
+  return new Intl.DateTimeFormat('en-NZ', {
+    timeZone: 'Pacific/Auckland',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(date)
+}
+
+const recentPartColumns: TableColumn<Part>[] = [
+  { accessorKey: 'name', header: 'Name' },
+  { accessorKey: 'brand', header: 'Brand' },
+  { accessorKey: 'model', header: 'Model' },
+  { id: 'quantity', header: 'Qty', accessorFn: (part) => part.quantity ?? 0 },
+  {
+    id: 'editDate',
+    header: 'Last Edited',
+    accessorFn: (part) => formatEditDate(part.editDate),
+  },
+]
+
 async function loadQuantities() {
   loading.value = true
   error.value = ''
@@ -91,7 +135,33 @@ async function loadQuantities() {
   }
 }
 
+async function loadRecentParts() {
+  recentPartsController?.abort()
+  const controller = new AbortController()
+  recentPartsController = controller
+  recentPartsLoading.value = true
+  recentPartsError.value = ''
+
+  try {
+    const result = await getPartsByEditDate(
+      { page: recentPartsPage.value, pageSize: recentPartsPageSize },
+      controller.signal,
+    )
+    recentParts.value = result.data ?? []
+    recentPartsTotal.value = result.total ?? 0
+  } catch (loadError) {
+    if (axios.isCancel(loadError)) return
+    recentPartsError.value = 'Could not load recent edits.'
+  } finally {
+    if (recentPartsController === controller) recentPartsLoading.value = false
+  }
+}
+
+watch(recentPartsPage, loadRecentParts, { immediate: true })
+
 onMounted(loadQuantities)
+
+onBeforeUnmount(() => recentPartsController?.abort())
 </script>
 
 <template>
@@ -157,8 +227,50 @@ onMounted(loadQuantities)
       </div>
     </section>
 
-    <section class="min-h-56 min-w-0 w-full rounded-md bg-green-100 p-4 xl:flex-1">
-      Customer Report SCR (incomplete, complete one goes to the customer SCR database)
+    <section
+      class="flex h-[min(70vh,560px)] min-h-96 min-w-0 w-full flex-col overflow-hidden rounded-md border border-default bg-default p-3 xl:h-full xl:flex-1"
+    >
+      <div class="flex shrink-0 items-center justify-between border-b border-default px-2 py-1">
+        <span class="text-xs font-semibold">Latest Modified Time</span>
+        <span class="text-xs text-muted">{{ recentPartsTotal }} items</span>
+      </div>
+      <div
+        v-if="recentPartsLoading"
+        class="grid min-h-0 flex-1 place-items-center text-sm text-muted"
+      >
+        Loading recent edits…
+      </div>
+      <p v-else-if="recentPartsError" class="px-2 py-2 text-xs text-red-500">
+        {{ recentPartsError }}
+      </p>
+      <div
+        v-else-if="!recentEdits.length"
+        class="grid min-h-0 flex-1 place-items-center text-sm text-muted"
+      >
+        No recent edits found.
+      </div>
+      <div v-else class="relative min-h-0 flex-1 overflow-hidden">
+        <UTable
+          :data="recentEdits"
+          :columns="recentPartColumns"
+          :ui="{
+            root: 'h-full overflow-auto',
+            base: 'w-full min-w-[32rem] table-fixed',
+            thead: 'sticky top-0 z-10 bg-default',
+            th: 'px-2 py-1 text-[10.5px]',
+            td: 'px-2 py-1 text-[10.5px]',
+          }"
+        />
+      </div>
+      <div class="flex shrink-0 justify-end border-t border-default px-2 py-1">
+        <UPagination
+          v-model:page="recentPartsPage"
+          size="xs"
+          active-color="neutral"
+          :items-per-page="recentPartsPageSize"
+          :total="recentPartsTotal"
+        />
+      </div>
     </section>
     <section
       class="flex h-[min(70vh,560px)] min-h-96 min-w-0 w-full flex-col overflow-hidden rounded-md border border-default bg-default p-3 xl:h-full xl:w-[400px] xl:shrink-0"

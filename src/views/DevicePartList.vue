@@ -63,10 +63,12 @@ const edits = ref<Record<string | number, number>>({})
 const savingKey = ref<string | number | null>(null)
 const editingPartId = ref<number | null>(null)
 const editForm = ref({
+  year: '',
   brandId: undefined as number | undefined,
   model: '',
   name: '',
   description: '',
+  retailPrice: '',
 })
 const savingPartId = ref<number | null>(null)
 const brandItems = Object.entries(brandNames).map(([id, label]) => ({
@@ -74,6 +76,25 @@ const brandItems = Object.entries(brandNames).map(([id, label]) => ({
   value: Number(id),
 }))
 const keyOf = (p: Part) => `${p.brandId}-${p.modelId}-${p.partId}`
+const formatRetailPrice = (price?: number) =>
+  price == null
+    ? '—'
+    : new Intl.NumberFormat('en-NZ', { style: 'currency', currency: 'NZD' }).format(price)
+const formatEditDate = (value?: string) => {
+  if (!value) return '—'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '—'
+
+  return new Intl.DateTimeFormat('en-NZ', {
+    timeZone: 'Pacific/Auckland',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(date)
+}
 const currentQty = (p: Part) => edits.value[p.id] ?? p.quantity ?? 0
 const isDirty = (p: Part) =>
   edits.value[p.id] !== undefined && edits.value[p.id] !== (p.quantity ?? 0)
@@ -116,42 +137,65 @@ async function confirmQty(p: Part) {
 function startPartEdit(part: Part) {
   editingPartId.value = part.id
   editForm.value = {
+    year: part.year,
     brandId: part.brandId,
     model: part.model ?? '',
     name: part.name ?? '',
     description: part.description ?? '',
+    retailPrice: part.retailPrice == null ? '' : String(part.retailPrice),
   }
 }
 
 function cancelPartEdit() {
   editingPartId.value = null
-  editForm.value = { brandId: undefined, model: '', name: '', description: '' }
+  editForm.value = {
+    year: '',
+    brandId: undefined,
+    model: '',
+    name: '',
+    description: '',
+    retailPrice: '',
+  }
 }
 
 async function savePartEdit(part: Part) {
   const brandId = editForm.value.brandId
   const brand = brandId === undefined ? undefined : brandNames[brandId]
-  if (!brandId || !brand || savingPartId.value !== null) return
+  const year = editForm.value.year.trim()
+  if (!year || !brandId || !brand || savingPartId.value !== null) return
 
   const model = editForm.value.model.trim()
   const name = editForm.value.name.trim()
   const description = editForm.value.description.trim()
+  const retailPriceText = String(editForm.value.retailPrice ?? '').trim()
+  const retailPrice = retailPriceText === '' ? undefined : Number(retailPriceText)
+  if (retailPrice !== undefined && (!Number.isFinite(retailPrice) || retailPrice < 0)) {
+    toast.add({
+      title: 'Invalid retail price',
+      description: 'Enter a valid non-negative price.',
+      color: 'error',
+    })
+    return
+  }
   const update = {
-    year: part.year,
+    year,
     modelId: part.modelId,
     brandId,
     partId: part.partId,
     partType: part.partType ?? partTypes[part.partId] ?? '',
     brand,
     quantity: part.quantity ?? 0,
+    retailPrice,
     model,
     name,
     description,
   }
   savingPartId.value = part.id
   try {
-    await updatePartDetails(update)
-    rows.value = rows.value.map((row) => (row.id === part.id ? { ...row, ...update } : row))
+    const updatedPart = await updatePartDetails(update)
+    rows.value = rows.value.map((row) =>
+      row.id === part.id ? { ...row, ...update, ...updatedPart } : row,
+    )
     cancelPartEdit()
     toast.add({ title: 'Part updated', color: 'success' })
   } catch (e) {
@@ -232,6 +276,7 @@ const columns = computed<TableColumn<Part>[]>(() => [
     accessorFn: (row) =>
       `${row.year}-${brandPad(row.brandId)}-${pad(row.modelId)}-${pad(row.partId)}`,
   },
+  { accessorKey: 'year', header: 'Year' },
   // { accessorKey: 'id', header: 'Product ID' },
   { accessorKey: 'brand', header: 'Brand' },
   { accessorKey: 'name', header: 'Name' },
@@ -252,6 +297,16 @@ const columns = computed<TableColumn<Part>[]>(() => [
     },
   },
   { accessorKey: 'model', header: 'Model Number' },
+  {
+    accessorKey: 'retailPrice',
+    header: 'Retail Price',
+    cell: ({ getValue }) => formatRetailPrice(getValue<number | undefined>()),
+  },
+  {
+    accessorKey: 'editDate',
+    header: 'Last Edited',
+    cell: ({ getValue }) => formatEditDate(getValue<string | undefined>()),
+  },
   {
     accessorKey: 'description',
     header: 'Detail',
@@ -323,6 +378,7 @@ watch(
         :items="partTypeItems"
         size="sm"
         class="w-48"
+        :ui="{ content: 'z-[100]' }"
         placeholder="Part type"
       />
       <UButton
@@ -340,6 +396,16 @@ watch(
         variant="ghost"
         size="sm"
         @click="addNewPart"
+      />
+      <UButton
+        icon="i-lucide-refresh-cw"
+        color="neutral"
+        variant="ghost"
+        size="sm"
+        :loading="isLoading"
+        aria-label="Refresh part list"
+        title="Refresh part list"
+        @click="fetchParts"
       />
       <UButton
         icon="i-lucide-file-down"
@@ -436,9 +502,23 @@ watch(
             :items="brandItems"
             size="xs"
             class="min-w-32"
+            :ui="{ content: 'z-[100]' }"
             aria-label="Edit brand"
           />
           <span v-else>{{ row.original.brand || '—' }}</span>
+        </template>
+
+        <template #year-cell="{ row }">
+          <UInput
+            v-if="editingPartId === row.original.id"
+            v-model="editForm.year"
+            type="text"
+            inputmode="numeric"
+            size="xs"
+            aria-label="Edit year"
+            class="min-w-20"
+          />
+          <span v-else>{{ row.original.year }}</span>
         </template>
 
         <template #model-cell="{ row }">
@@ -450,6 +530,20 @@ watch(
             class="min-w-32"
           />
           <span v-else>{{ row.original.model || '—' }}</span>
+        </template>
+
+        <template #retailPrice-cell="{ row }">
+          <UInput
+            v-if="editingPartId === row.original.id"
+            v-model="editForm.retailPrice"
+            type="number"
+            min="0"
+            step="0.01"
+            size="xs"
+            aria-label="Edit retail price"
+            class="min-w-24"
+          />
+          <span v-else>{{ formatRetailPrice(row.original.retailPrice) }}</span>
         </template>
 
         <template #name-cell="{ row }">

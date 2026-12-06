@@ -30,9 +30,11 @@ export type Part = {
   partType?: string
   brand?: string
   quantity?: number
+  retailPrice?: number
   model?: string
   name?: string
   description?: string
+  editDate?: string
 }
 
 export type BrandQuantity = {
@@ -69,9 +71,10 @@ export type UpdatePartDetailsInput = {
   partType: string
   brand: string
   quantity: number
+  retailPrice?: number
   model: string
   name: string
-  description: string
+  description?: string
 }
 
 export type LoginInput = {
@@ -105,6 +108,17 @@ export async function getProfile(): Promise<Profile> {
 
 export async function getParts(): Promise<Part[]> {
   const { data } = await apiClient.get<Part[]>('/parts')
+  return data
+}
+
+export async function getPartsByEditDate(
+  params: { page: number; pageSize: number },
+  signal?: AbortSignal,
+): Promise<PaginatedResponse<Part>> {
+  const { data } = await apiClient.get<PaginatedResponse<Part>>('/parts/edit-dates', {
+    params,
+    signal,
+  })
   return data
 }
 

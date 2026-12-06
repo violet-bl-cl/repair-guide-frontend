@@ -79,9 +79,9 @@ onBeforeUnmount(() => {
               />
               <span
                 v-if="sidebarOpen"
-                class="truncate rounded-lg border border-white bg-neutral-800 px-3 py-1.5 font-semibold text-white"
+                class="truncate rounded-lg border border-white bg-neutral-800 px-3 py-1.5 font-normal text-white"
               >
-                Web Portal Login
+                Web Portal <span class="ml-1 text-[10px] text-neutral-300">v1.0</span>
               </span>
             </RouterLink>
           </template>
