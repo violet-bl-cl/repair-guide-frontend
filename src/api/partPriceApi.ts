@@ -61,6 +61,19 @@ export type UpdatePartQuantityInput = {
   quantity: number
 }
 
+export type UpdatePartDetailsInput = {
+  year: string
+  modelId: number
+  brandId: number
+  partId: number
+  partType: string
+  brand: string
+  quantity: number
+  model: string
+  name: string
+  description: string
+}
+
 export type LoginInput = {
   username: string
   password: string
@@ -126,6 +139,11 @@ export async function createPart(part: CreatePartInput): Promise<Part> {
 export async function updatePartQuantity(input: UpdatePartQuantityInput): Promise<Part> {
   const { data } = await apiClient.patch<Part>('/parts/update-quantity', input)
 
+  return data
+}
+
+export async function updatePartDetails(input: UpdatePartDetailsInput): Promise<Part> {
+  const { data } = await apiClient.patch<Part>('/parts/update-details', input)
   return data
 }
 

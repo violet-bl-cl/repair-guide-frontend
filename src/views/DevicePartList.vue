@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { exportParts, searchParts, type Part } from '@/api/partPriceApi'
+import { exportParts, searchParts, updatePartDetails, type Part } from '@/api/partPriceApi'
 import LabelPrintPopUp from '@/components/LabelPrintPopUp.vue'
 import AddPartPopUp from '@/components/AddPartPopUp.vue'
 import type { TableColumn } from '@nuxt/ui'
@@ -7,6 +7,7 @@ import axios from 'axios'
 import { computed, h, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { updatePartQuantity } from '@/api/partPriceApi'
 import { useToast } from '@nuxt/ui/runtime/composables/useToast.js'
+import { brandNames } from '@/constants/brand'
 import { partTypes } from '@/constants/parts'
 type PartsResponse = { data: Part[]; total: number }
 
@@ -60,6 +61,18 @@ const toast = useToast()
 // edited quantities, keyed by part id. A row is "modified" only if it has an entry here.
 const edits = ref<Record<string | number, number>>({})
 const savingKey = ref<string | number | null>(null)
+const editingPartId = ref<number | null>(null)
+const editForm = ref({
+  brandId: undefined as number | undefined,
+  model: '',
+  name: '',
+  description: '',
+})
+const savingPartId = ref<number | null>(null)
+const brandItems = Object.entries(brandNames).map(([id, label]) => ({
+  label,
+  value: Number(id),
+}))
 const keyOf = (p: Part) => `${p.brandId}-${p.modelId}-${p.partId}`
 const currentQty = (p: Part) => edits.value[p.id] ?? p.quantity ?? 0
 const isDirty = (p: Part) =>
@@ -97,6 +110,57 @@ async function confirmQty(p: Part) {
     toast.add({ title: 'Failed to update quantity', color: 'error' })
   } finally {
     savingKey.value = null
+  }
+}
+
+function startPartEdit(part: Part) {
+  editingPartId.value = part.id
+  editForm.value = {
+    brandId: part.brandId,
+    model: part.model ?? '',
+    name: part.name ?? '',
+    description: part.description ?? '',
+  }
+}
+
+function cancelPartEdit() {
+  editingPartId.value = null
+  editForm.value = { brandId: undefined, model: '', name: '', description: '' }
+}
+
+async function savePartEdit(part: Part) {
+  const brandId = editForm.value.brandId
+  const brand = brandId === undefined ? undefined : brandNames[brandId]
+  if (!brandId || !brand || savingPartId.value !== null) return
+
+  const model = editForm.value.model.trim()
+  const name = editForm.value.name.trim()
+  const description = editForm.value.description.trim()
+  const update = {
+    year: part.year,
+    modelId: part.modelId,
+    brandId,
+    partId: part.partId,
+    partType: part.partType ?? partTypes[part.partId] ?? '',
+    brand,
+    quantity: part.quantity ?? 0,
+    model,
+    name,
+    description,
+  }
+  savingPartId.value = part.id
+  try {
+    await updatePartDetails(update)
+    rows.value = rows.value.map((row) => (row.id === part.id ? { ...row, ...update } : row))
+    cancelPartEdit()
+    toast.add({ title: 'Part updated', color: 'success' })
+  } catch (e) {
+    const message = axios.isAxiosError(e)
+      ? (e.response?.data?.message ?? e.message)
+      : 'Could not update part'
+    toast.add({ title: 'Failed to update part', description: String(message), color: 'error' })
+  } finally {
+    savingPartId.value = null
   }
 }
 
@@ -194,8 +258,10 @@ const columns = computed<TableColumn<Part>[]>(() => [
     accessorFn: (row) => (row.description?.trim() === '' ? 'N/A' : row.description),
   },
   {
-    id: 'print-label', // not a Part field, so it needs an id instead of accessorKey
-    header: 'Print',
+    id: 'actions',
+    header: 'Actions',
+    size: 104,
+    minSize: 104,
   },
 ])
 
@@ -303,23 +369,33 @@ watch(
         class="flex-1"
       >
         <template #quantity-cell="{ row }">
-          <div class="flex items-center gap-1">
+          <div class="flex items-center gap-1.5">
             <UButton
               icon="i-lucide-minus"
               color="neutral"
               variant="outline"
-              size="2xs"
-              :ui="{ base: 'rounded-sm' }"
+              size="xs"
+              square
+              class="size-7 justify-center"
+              :ui="{ base: 'rounded-md p-0' }"
+              :aria-label="`Decrease quantity for ${row.original.name || 'part'}`"
               :disabled="currentQty(row.original) <= 0 || savingKey === keyOf(row.original)"
               @click="changeQty(row.original, -1)"
             />
-            <span class="min-w-6 text-center">{{ currentQty(row.original) }}</span>
+            <span
+              class="min-w-9 rounded-md bg-elevated px-2 py-1 text-center font-medium tabular-nums"
+            >
+              {{ currentQty(row.original) }}
+            </span>
             <UButton
               icon="i-lucide-plus"
               color="neutral"
               variant="outline"
-              size="2xs"
-              :ui="{ base: 'rounded-sm' }"
+              size="xs"
+              square
+              class="size-7 justify-center"
+              :ui="{ base: 'rounded-md p-0' }"
+              :aria-label="`Increase quantity for ${row.original.name || 'part'}`"
               :disabled="savingKey === keyOf(row.original)"
               @click="changeQty(row.original, 1)"
             />
@@ -353,15 +429,95 @@ watch(
           </div>
         </template>
 
-        <template #print-label-cell="{ row }">
-          <UButton
-            icon="i-lucide-printer"
-            color="neutral"
-            variant="outline"
+        <template #brand-cell="{ row }">
+          <USelect
+            v-if="editingPartId === row.original.id"
+            v-model="editForm.brandId"
+            :items="brandItems"
             size="xs"
-            aria-label="Print label"
-            @click="printLabel(row.original)"
+            class="min-w-32"
+            aria-label="Edit brand"
           />
+          <span v-else>{{ row.original.brand || '—' }}</span>
+        </template>
+
+        <template #model-cell="{ row }">
+          <UInput
+            v-if="editingPartId === row.original.id"
+            v-model="editForm.model"
+            size="xs"
+            aria-label="Edit model number"
+            class="min-w-32"
+          />
+          <span v-else>{{ row.original.model || '—' }}</span>
+        </template>
+
+        <template #name-cell="{ row }">
+          <UInput
+            v-if="editingPartId === row.original.id"
+            v-model="editForm.name"
+            size="xs"
+            aria-label="Edit name"
+            class="min-w-32"
+          />
+          <span v-else>{{ row.original.name || '—' }}</span>
+        </template>
+
+        <template #description-cell="{ row }">
+          <UInput
+            v-if="editingPartId === row.original.id"
+            v-model="editForm.description"
+            size="xs"
+            aria-label="Edit detail"
+            class="min-w-40"
+          />
+          <span v-else :title="row.original.description || undefined">
+            {{ row.original.description?.trim() || 'N/A' }}
+          </span>
+        </template>
+
+        <template #actions-cell="{ row }">
+          <div class="flex items-center gap-1 whitespace-nowrap">
+            <template v-if="editingPartId === row.original.id">
+              <UButton
+                icon="i-lucide-check"
+                color="primary"
+                variant="solid"
+                size="xs"
+                aria-label="Save part details"
+                :loading="savingPartId === row.original.id"
+                :disabled="editForm.brandId === undefined || savingPartId !== null"
+                @click="savePartEdit(row.original)"
+              />
+              <UButton
+                icon="i-lucide-x"
+                color="neutral"
+                variant="ghost"
+                size="xs"
+                aria-label="Cancel part edit"
+                :disabled="savingPartId === row.original.id"
+                @click="cancelPartEdit"
+              />
+            </template>
+            <UButton
+              v-else
+              icon="i-lucide-pencil"
+              color="neutral"
+              variant="outline"
+              size="xs"
+              :disabled="editingPartId !== null"
+              @click="startPartEdit(row.original)"
+            />
+
+            <UButton
+              icon="i-lucide-printer"
+              color="neutral"
+              variant="outline"
+              size="xs"
+              aria-label="Print label"
+              @click="printLabel(row.original)"
+            />
+          </div>
         </template>
       </UTable>
 
