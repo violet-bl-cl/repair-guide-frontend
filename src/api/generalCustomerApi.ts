@@ -11,10 +11,17 @@ export type ContactHistory = {
   contactDate?: string
 }
 
+export type GeneralCustomerReport = {
+  issues: string
+  total: number
+}
+
 export type GeneralCustomer = {
   id?: number
   generalId?: number
   jobNumber?: number
+  createdDate?: string
+  createdTime?: string
   serviceCharge: number
   customer: {
     customerName: string
@@ -23,6 +30,7 @@ export type GeneralCustomer = {
     deviceModel: string
     brand: string
     issues?: string
+    createdTime?: string
     pickedDates?: string
     pickedUp?: boolean
     paymentHistories?: PaymentHistory[]
@@ -56,6 +64,15 @@ export async function getGeneralCustomers(
   return data
 }
 
+export async function getCurrentGeneralReport(
+  signal?: AbortSignal,
+): Promise<GeneralCustomerReport[]> {
+  const { data } = await apiClient.get<GeneralCustomerReport[]>('/generalCustomer/current-report', {
+    signal,
+  })
+  return data
+}
+
 export async function addGeneralCustomer(payload: AddGeneralCustomer): Promise<GeneralCustomer> {
   const { data } = await apiClient.post<GeneralCustomer>('/generalCustomer', payload)
   return data
@@ -67,4 +84,8 @@ export async function updateGeneralCustomer(
 ): Promise<GeneralCustomer> {
   const { data } = await apiClient.patch<GeneralCustomer>(`/generalCustomer/${generalId}`, payload)
   return data
+}
+
+export async function removeGeneralCustomer(generalId: number): Promise<void> {
+  await apiClient.delete(`/generalCustomer/${generalId}`)
 }

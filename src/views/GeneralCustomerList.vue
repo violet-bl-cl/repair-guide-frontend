@@ -1,19 +1,34 @@
 <script setup lang="ts">
 import {
+  ArcElement,
+  Chart as ChartJS,
+  Legend,
+  Tooltip,
+  type ChartData,
+  type ChartOptions,
+} from 'chart.js'
+import { Pie } from 'vue-chartjs'
+import {
   addGeneralCustomer,
+  getCurrentGeneralReport,
   getGeneralCustomers,
+  removeGeneralCustomer,
   type ContactHistory,
+  type GeneralCustomerReport,
   type GeneralCustomer,
   type PaymentHistory,
 } from '@/api/generalCustomerApi'
 import GeneralEditPopUp from '@/components/GeneralEditPopUp.vue'
 import { generalCustomerBrands, generalCustomerDeviceTypes } from '@/constants/generalCustomer'
 import axios from 'axios'
-import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useToast } from '@nuxt/ui/runtime/composables/useToast.js'
+
+ChartJS.register(ArcElement, Tooltip, Legend)
 
 const toast = useToast()
 const customers = ref<GeneralCustomer[]>([])
+const reportRows = ref<GeneralCustomerReport[]>([])
 const total = ref(0)
 const page = ref(1)
 const pageSize = ref(10)
@@ -26,8 +41,49 @@ const error = ref('')
 const addOpen = ref(false)
 const editOpen = ref(false)
 const selectedCustomer = ref<GeneralCustomer | null>(null)
+const deleteOpen = ref(false)
+const customerToDelete = ref<GeneralCustomer | null>(null)
 const creating = ref(false)
+const deleting = ref(false)
+const reportLoading = ref(false)
+const reportError = ref('')
 let controller: AbortController | null = null
+let reportController: AbortController | null = null
+
+const reportPalette = [
+  '#d44a3a',
+  '#168c83',
+  '#e2a72e',
+  '#3574b8',
+  '#659b4b',
+  '#b75c91',
+  '#6c6d9d',
+  '#7d6a53',
+]
+const reportChartData = computed<ChartData<'pie', number[], string>>(() => ({
+  labels: reportRows.value.map((row) => row.issues || 'Unspecified'),
+  datasets: [
+    {
+      data: reportRows.value.map((row) => Number(row.total) || 0),
+      backgroundColor: reportRows.value.map(
+        (_, index) => reportPalette[index % reportPalette.length],
+      ),
+      borderColor: '#ffffff',
+      borderWidth: 2,
+    },
+  ],
+}))
+const reportChartOptions: ChartOptions<'pie'> = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: {
+    legend: { display: false },
+    tooltip: { enabled: true },
+  },
+}
+const reportTotal = computed(() =>
+  reportRows.value.reduce((sum, row) => sum + (Number(row.total) || 0), 0),
+)
 
 const pageSizeOptions = [10, 25, 50, 100].map((value) => ({
   label: `${value} per page`,
@@ -83,11 +139,33 @@ async function loadCustomers() {
   }
 }
 
+async function loadCurrentGeneralReport() {
+  reportController?.abort()
+  const current = new AbortController()
+  reportController = current
+  reportLoading.value = true
+  reportError.value = ''
+
+  try {
+    reportRows.value = await getCurrentGeneralReport(current.signal)
+  } catch (loadError) {
+    if (axios.isCancel(loadError)) return
+    reportError.value = 'Could not load general reports.'
+  } finally {
+    if (reportController === current) reportLoading.value = false
+  }
+}
+
 watch([page, pageSize, appliedCustomerName, appliedPhoneNumber], loadCustomers, {
   immediate: true,
 })
 
-onBeforeUnmount(() => controller?.abort())
+onMounted(loadCurrentGeneralReport)
+
+onBeforeUnmount(() => {
+  controller?.abort()
+  reportController?.abort()
+})
 
 function formatDate(value?: string) {
   if (!value) return '—'
@@ -99,6 +177,17 @@ function formatDate(value?: string) {
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+  }).format(date)
+}
+
+function formatDateOnly(value?: string) {
+  if (!value) return '—'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return new Intl.DateTimeFormat('en-NZ', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
   }).format(date)
 }
 
@@ -140,6 +229,37 @@ function warrantyLabel(record: GeneralCustomer) {
 function openCustomerEditor(record: GeneralCustomer) {
   selectedCustomer.value = record
   editOpen.value = true
+}
+
+function requestCustomerDeletion(record: GeneralCustomer) {
+  customerToDelete.value = record
+  deleteOpen.value = true
+}
+
+async function confirmCustomerDeletion() {
+  const generalId = customerToDelete.value?.generalId ?? customerToDelete.value?.id
+  if (generalId == null || deleting.value) return
+
+  deleting.value = true
+  try {
+    await removeGeneralCustomer(generalId)
+    toast.add({ title: 'Customer deleted', color: 'success' })
+    deleteOpen.value = false
+    customerToDelete.value = null
+
+    if (customers.value.length === 1 && page.value > 1) {
+      page.value -= 1
+    } else {
+      await loadCustomers()
+    }
+  } catch (deleteError) {
+    const message = axios.isAxiosError(deleteError)
+      ? (deleteError.response?.data?.message ?? deleteError.message)
+      : (deleteError as Error).message
+    toast.add({ title: 'Could not delete customer', description: String(message), color: 'error' })
+  } finally {
+    deleting.value = false
+  }
 }
 
 function resetForm() {
@@ -231,7 +351,13 @@ async function createCustomer() {
         <h1 class="text-xl font-semibold">General customers</h1>
         <p class="mt-1 text-sm text-muted">{{ total }} customer records</p>
       </div>
-      <UButton icon="i-lucide-user-round-plus" label="Add customer" @click="addOpen = true" />
+      <UButton
+        icon="i-lucide-user-round-plus"
+        label="Add customer"
+        @click="addOpen = true"
+        color="neutral"
+        variant="outline"
+      />
     </header>
 
     <UAlert v-if="error" class="shrink-0" color="error" variant="subtle" :title="error" />
@@ -243,7 +369,13 @@ async function createCustomer() {
       <UFormField label="Phone number">
         <UInput v-model="phoneNumberFilter" placeholder="Search phone" />
       </UFormField>
-      <UButton type="submit" icon="i-lucide-search" label="Search" />
+      <UButton
+        type="submit"
+        icon="i-lucide-search"
+        label="Search"
+        color="neutral"
+        variant="outline"
+      />
       <UButton
         type="button"
         icon="i-lucide-x"
@@ -254,130 +386,212 @@ async function createCustomer() {
       />
     </form>
 
-    <div
-      class="relative min-h-0 flex-1 overflow-hidden rounded-md border border-default bg-default"
-    >
-      <div class="h-full min-h-0 overflow-auto">
-        <table class="w-full min-w-[1200px] text-left text-sm">
-          <thead class="bg-elevated text-xs uppercase text-muted">
-            <tr>
-              <th class="px-3 py-2">Job</th>
-              <th class="px-3 py-2">Name</th>
-              <th class="px-3 py-2">Phone number</th>
-              <th class="px-3 py-2">Service charge</th>
-              <th class="px-3 py-2">Warranty ends</th>
-              <th class="px-3 py-2">Device</th>
-              <th class="px-3 py-2">Brand</th>
-              <th class="px-3 py-2">Issues</th>
-              <th class="px-3 py-2">Payments</th>
-              <th class="px-3 py-2">Contacts</th>
-              <th class="px-3 py-2">All properties</th>
-              <th class="px-3 py-2">Actions</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-default">
-            <template
-              v-for="(record, index) in customers"
-              :key="record.id ?? record.generalId ?? index"
+    <div class="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row">
+      <aside
+        class="flex min-h-[250px] w-full shrink-0 flex-col rounded-md border border-default bg-default p-3 lg:min-h-0 lg:w-1/5"
+      >
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold">General Reports</h2>
+            <p class="mt-1 text-xs text-muted">{{ reportTotal }} reported issues</p>
+          </div>
+          <UButton
+            icon="i-lucide-refresh-cw"
+            color="neutral"
+            variant="ghost"
+            size="xs"
+            aria-label="Refresh general reports"
+            :loading="reportLoading"
+            @click="loadCurrentGeneralReport"
+          />
+        </div>
+
+        <p v-if="reportError" class="mt-3 text-xs text-red-600">{{ reportError }}</p>
+        <p v-else-if="!reportLoading && reportRows.length === 0" class="mt-3 text-xs text-muted">
+          No report data.
+        </p>
+        <div v-else class="flex min-h-0 flex-1 flex-col">
+          <div class="relative h-44 shrink-0 sm:h-52 lg:h-44">
+            <Pie v-if="reportRows.length" :data="reportChartData" :options="reportChartOptions" />
+            <div
+              v-else-if="reportLoading"
+              class="absolute inset-0 flex items-center justify-center"
             >
-              <tr class="align-top">
-                <td class="px-3 py-3 tabular-nums">{{ record.jobNumber ?? '—' }}</td>
-                <td class="px-3 py-3 font-medium">{{ record.customer.customerName }}</td>
-                <td class="px-3 py-3">{{ record.customer.phoneNumber }}</td>
-                <td class="px-3 py-3 tabular-nums">{{ formatMoney(record.serviceCharge) }}</td>
-                <td class="px-3 py-3 text-xs">{{ warrantyLabel(record) }}</td>
-                <td class="px-3 py-3">
-                  <div>{{ record.customer.deviceType }}</div>
-                  <div class="text-xs text-muted">{{ record.customer.deviceModel }}</div>
-                </td>
-                <td class="px-3 py-3">{{ record.customer.brand }}</td>
-                <td class="max-w-64 px-3 py-3">
-                  <span class="line-clamp-2" :title="record.customer.issues || ''">
-                    {{ record.customer.issues || '—' }}
-                  </span>
-                </td>
-                <td class="px-3 py-3">
-                  <div>{{ record.customer.paymentHistories?.length ?? 0 }} payment(s)</div>
-                  <div class="text-xs text-muted">
+              <UIcon name="i-lucide-loader-circle" class="size-6 animate-spin text-primary" />
+            </div>
+          </div>
+          <ul class="mt-2 min-h-0 space-y-1 overflow-y-auto text-xs">
+            <li
+              v-for="(row, index) in reportRows"
+              :key="`${row.issues}-${index}`"
+              class="flex items-center justify-between gap-2"
+            >
+              <span class="flex min-w-0 items-center gap-2">
+                <span
+                  class="size-2.5 shrink-0 rounded-full"
+                  :style="{ backgroundColor: reportPalette[index % reportPalette.length] }"
+                />
+                <span class="truncate" :title="row.issues">{{ row.issues || 'Unspecified' }}</span>
+              </span>
+              <span class="shrink-0 tabular-nums text-muted">{{ row.total }}</span>
+            </li>
+          </ul>
+        </div>
+      </aside>
+
+      <div
+        class="relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-md border border-default bg-default"
+      >
+        <div class="h-full min-h-0 overflow-auto">
+          <table class="w-full min-w-[1200px] text-left text-sm">
+            <thead class="bg-elevated text-xs uppercase text-muted">
+              <tr>
+                <th class="px-3 py-2">Job</th>
+                <th class="px-3 py-2">Created</th>
+                <th class="px-3 py-2">Name</th>
+                <th class="px-3 py-2">Phone number</th>
+                <th class="px-3 py-2">Service charge</th>
+                <th class="px-3 py-2">Warranty ends</th>
+                <th class="px-3 py-2">Device</th>
+                <th class="px-3 py-2">Brand</th>
+                <th class="px-3 py-2">Issues</th>
+                <th class="px-3 py-2">Payments</th>
+                <th class="px-3 py-2">Contacts</th>
+                <th class="px-3 py-2">All properties</th>
+                <th class="px-3 py-2">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-default">
+              <template
+                v-for="(record, index) in customers"
+                :key="record.id ?? record.generalId ?? index"
+              >
+                <tr class="align-top">
+                  <td class="px-3 py-3 tabular-nums">{{ record.jobNumber ?? '—' }}</td>
+                  <td class="px-3 py-3 text-xs">
                     {{
-                      formatMoney(
-                        record.customer.paymentHistories?.reduce(
-                          (sum, item) => sum + Number(item.deposit || 0),
-                          0,
-                        ),
+                      formatDateOnly(
+                        record.createdDate ?? record.createdTime ?? record.customer.createdTime,
                       )
                     }}
-                  </div>
-                </td>
-                <td class="px-3 py-3">{{ record.contactHistories?.length ?? 0 }} contact(s)</td>
-                <td class="px-3 py-3">
-                  <details>
-                    <summary class="w-fit cursor-pointer text-primary">View details</summary>
-                    <div
-                      class="mt-3 grid gap-3 whitespace-normal text-xs sm:grid-cols-2 xl:grid-cols-3"
-                    >
-                      <div class="space-y-1">
-                        <h3 class="font-semibold">Record</h3>
-                        <p>General ID: {{ record.generalId ?? record.id ?? '—' }}</p>
-                        <p>Job number: {{ record.jobNumber ?? '—' }}</p>
-                        <p>Service charge: {{ formatMoney(record.serviceCharge) }}</p>
-                      </div>
-                      <div class="space-y-1">
-                        <h3 class="font-semibold">Customer</h3>
-                        <p>Name: {{ record.customer.customerName }}</p>
-                        <p>Phone: {{ record.customer.phoneNumber }}</p>
-                        <p>Device type: {{ record.customer.deviceType }}</p>
-                        <p>Device model: {{ record.customer.deviceModel }}</p>
-                        <p>Brand: {{ record.customer.brand }}</p>
-                        <p>Issues: {{ record.customer.issues || '—' }}</p>
-                        <p>Picked date: {{ formatDate(record.customer.pickedDates) }}</p>
-                        <p>Picked up: {{ record.customer.pickedUp ? 'Yes' : 'No' }}</p>
-                        <p>Warranty: {{ warrantyLabel(record) }}</p>
-                      </div>
-                      <div class="space-y-1">
-                        <h3 class="font-semibold">Payment histories</h3>
-                        <p v-if="!record.customer.paymentHistories?.length">None</p>
-                        <p
-                          v-for="(payment, paymentIndex) in record.customer.paymentHistories"
-                          :key="paymentIndex"
-                        >
-                          {{ formatMoney(payment.deposit) }} · {{ formatDate(payment.payedDate) }}
-                        </p>
-                      </div>
-                      <div class="space-y-1 sm:col-span-2 xl:col-span-3">
-                        <h3 class="font-semibold">Contact histories</h3>
-                        <p v-if="!record.contactHistories?.length">None</p>
-                        <p
-                          v-for="(contact, contactIndex) in record.contactHistories"
-                          :key="contactIndex"
-                        >
-                          {{ formatDate(contact.contactDate) }} · {{ contact.notes }}
-                        </p>
-                      </div>
+                  </td>
+                  <td class="px-3 py-3 font-medium">{{ record.customer.customerName }}</td>
+                  <td class="px-3 py-3">{{ record.customer.phoneNumber }}</td>
+                  <td class="px-3 py-3 tabular-nums">{{ formatMoney(record.serviceCharge) }}</td>
+                  <td class="px-3 py-3 text-xs">{{ warrantyLabel(record) }}</td>
+                  <td class="px-3 py-3">
+                    <div>{{ record.customer.deviceType }}</div>
+                    <div class="text-xs text-muted">{{ record.customer.deviceModel }}</div>
+                  </td>
+                  <td class="px-3 py-3">{{ record.customer.brand }}</td>
+                  <td class="max-w-64 px-3 py-3">
+                    <span class="line-clamp-2" :title="record.customer.issues || ''">
+                      {{ record.customer.issues || '—' }}
+                    </span>
+                  </td>
+                  <td class="px-3 py-3">
+                    <div>{{ record.customer.paymentHistories?.length ?? 0 }} payment(s)</div>
+                    <div class="text-xs text-muted">
+                      {{
+                        formatMoney(
+                          record.customer.paymentHistories?.reduce(
+                            (sum, item) => sum + Number(item.deposit || 0),
+                            0,
+                          ),
+                        )
+                      }}
                     </div>
-                  </details>
-                </td>
-                <td class="px-3 py-3">
-                  <UButton
-                    icon="i-lucide-pencil"
-                    color="neutral"
-                    variant="ghost"
-                    aria-label="Edit customer"
-                    :disabled="record.generalId == null && record.id == null"
-                    @click="openCustomerEditor(record)"
-                  />
-                </td>
+                  </td>
+                  <td class="px-3 py-3">{{ record.contactHistories?.length ?? 0 }} contact(s)</td>
+                  <td class="px-3 py-3">
+                    <details>
+                      <summary class="w-fit cursor-pointer text-primary">View details</summary>
+                      <div
+                        class="mt-3 grid gap-3 whitespace-normal text-xs sm:grid-cols-2 xl:grid-cols-3"
+                      >
+                        <div class="space-y-1">
+                          <h3 class="font-semibold">Record</h3>
+                          <p>General ID: {{ record.generalId ?? record.id ?? '—' }}</p>
+                          <p>Job number: {{ record.jobNumber ?? '—' }}</p>
+                          <p>
+                            Created:
+                            {{
+                              formatDateOnly(
+                                record.createdDate ??
+                                  record.createdTime ??
+                                  record.customer.createdTime,
+                              )
+                            }}
+                          </p>
+                          <p>Service charge: {{ formatMoney(record.serviceCharge) }}</p>
+                        </div>
+                        <div class="space-y-1">
+                          <h3 class="font-semibold">Customer</h3>
+                          <p>Name: {{ record.customer.customerName }}</p>
+                          <p>Phone: {{ record.customer.phoneNumber }}</p>
+                          <p>Device type: {{ record.customer.deviceType }}</p>
+                          <p>Device model: {{ record.customer.deviceModel }}</p>
+                          <p>Brand: {{ record.customer.brand }}</p>
+                          <p>Issues: {{ record.customer.issues || '—' }}</p>
+                          <p>Picked date: {{ formatDate(record.customer.pickedDates) }}</p>
+                          <p>Picked up: {{ record.customer.pickedUp ? 'Yes' : 'No' }}</p>
+                          <p>Warranty: {{ warrantyLabel(record) }}</p>
+                        </div>
+                        <div class="space-y-1">
+                          <h3 class="font-semibold">Payment histories</h3>
+                          <p v-if="!record.customer.paymentHistories?.length">None</p>
+                          <p
+                            v-for="(payment, paymentIndex) in record.customer.paymentHistories"
+                            :key="paymentIndex"
+                          >
+                            {{ formatMoney(payment.deposit) }} · {{ formatDate(payment.payedDate) }}
+                          </p>
+                        </div>
+                        <div class="space-y-1 sm:col-span-2 xl:col-span-3">
+                          <h3 class="font-semibold">Contact histories</h3>
+                          <p v-if="!record.contactHistories?.length">None</p>
+                          <p
+                            v-for="(contact, contactIndex) in record.contactHistories"
+                            :key="contactIndex"
+                          >
+                            {{ formatDate(contact.contactDate) }} · {{ contact.notes }}
+                          </p>
+                        </div>
+                      </div>
+                    </details>
+                  </td>
+                  <td class="px-3 py-3">
+                    <div class="flex items-center gap-1">
+                      <UButton
+                        icon="i-lucide-pencil"
+                        color="neutral"
+                        variant="outline"
+                        aria-label="Edit customer"
+                        :disabled="record.generalId == null && record.id == null"
+                        @click="openCustomerEditor(record)"
+                      />
+                      <UButton
+                        icon="i-lucide-trash-2"
+                        color="error"
+                        variant="outline"
+                        aria-label="Remove customer"
+                        :disabled="(record.generalId == null && record.id == null) || deleting"
+                        @click="requestCustomerDeletion(record)"
+                      />
+                    </div>
+                  </td>
+                </tr>
+              </template>
+              <tr v-if="!loading && customers.length === 0">
+                <td colspan="13" class="px-3 py-10 text-center text-muted">No customers found.</td>
               </tr>
-            </template>
-            <tr v-if="!loading && customers.length === 0">
-              <td colspan="12" class="px-3 py-10 text-center text-muted">No customers found.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+            </tbody>
+          </table>
+        </div>
 
-      <div v-if="loading" class="absolute inset-0 flex items-center justify-center bg-default/70">
-        <UIcon name="i-lucide-loader-circle" class="size-6 animate-spin text-primary" />
+        <div v-if="loading" class="absolute inset-0 flex items-center justify-center bg-default/70">
+          <UIcon name="i-lucide-loader-circle" class="size-6 animate-spin text-primary" />
+        </div>
       </div>
     </div>
 
@@ -570,5 +784,35 @@ async function createCustomer() {
     </USlideover>
 
     <GeneralEditPopUp v-model:open="editOpen" :customer="selectedCustomer" @saved="loadCustomers" />
+
+    <UModal
+      v-model:open="deleteOpen"
+      :dismissible="!deleting"
+      title="Confirm deletion"
+      description="Are you sure to delete the customer?"
+    >
+      <template #body>
+        <p>Are you sure to delete the customer?</p>
+      </template>
+      <template #footer>
+        <div class="flex w-full justify-end gap-2">
+          <UButton
+            label="Cancel"
+            color="neutral"
+            variant="outline"
+            :disabled="deleting"
+            @click="deleteOpen = false"
+          />
+          <UButton
+            label="Confirm"
+            color="error"
+            icon="i-lucide-trash-2"
+            :loading="deleting"
+            :disabled="!customerToDelete || deleting"
+            @click="confirmCustomerDeletion"
+          />
+        </div>
+      </template>
+    </UModal>
   </section>
 </template>
