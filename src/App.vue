@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuth } from './auth/useAuth'
 
@@ -7,6 +7,8 @@ const { isAuthenticated, profile, loadProfile, logout } = useAuth()
 const route = useRoute()
 
 const sidebarOpen = ref(true)
+const localDateTime = ref('')
+let clockInterval: ReturnType<typeof setInterval> | undefined
 
 const menus = computed(() => [
   { label: 'Dashboard', icon: 'i-lucide-house', to: '/' },
@@ -17,7 +19,31 @@ const menus = computed(() => [
   { label: 'Scan part', icon: 'i-lucide-scan-qr-code', to: '/part-scan' },
 ])
 
-onMounted(loadProfile)
+function updateLocalDateTime() {
+  const now = new Date()
+  const time = new Intl.DateTimeFormat('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(now)
+  const date = new Intl.DateTimeFormat('en-GB', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(now)
+
+  localDateTime.value = `Time: ${time} | Date: ${date}`
+}
+
+onMounted(() => {
+  loadProfile()
+  updateLocalDateTime()
+  clockInterval = setInterval(updateLocalDateTime, 60_000)
+})
+
+onBeforeUnmount(() => {
+  if (clockInterval) clearInterval(clockInterval)
+})
 </script>
 
 <template>
@@ -35,17 +61,22 @@ onMounted(loadProfile)
             root: 'dark',
             container: 'h-full',
             inner: 'bg-neutral-950 divide-transparent',
+            header: 'px-0',
             body: 'py-0',
           }"
         >
           <template #header>
-            <RouterLink to="/" class="flex min-w-0 items-center gap-3 px-2 py-2">
-              <img src="/centuryImgbw.png" alt="Century Repair" class="h-8 w-auto shrink-0" />
+            <RouterLink to="/" class="flex min-w-0 items-center gap-3 px-1 py-2">
+              <img
+                src="/centuryImgbw.png"
+                alt="Century Repair"
+                class="h-12 w-12 shrink-0 object-contain"
+              />
               <span
                 v-if="sidebarOpen"
                 class="truncate rounded-lg border border-white bg-neutral-800 px-3 py-1.5 font-semibold text-white"
               >
-                Web Portal
+                Web Portal Login
               </span>
             </RouterLink>
           </template>
@@ -87,11 +118,26 @@ onMounted(loadProfile)
               aria-label="Toggle sidebar"
               @click="sidebarOpen = !sidebarOpen"
             />
+            <span
+              class="min-w-0 flex-1 whitespace-nowrap text-right text-xs tabular-nums text-muted"
+            >
+              {{ localDateTime }}
+            </span>
           </header>
           <main
             class="min-h-0 flex-1 overflow-auto p-4 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
-            <RouterView />
+            <div class="grid min-h-full">
+              <RouterView v-slot="{ Component }">
+                <Transition name="view-fade" appear>
+                  <component
+                    :is="Component"
+                    :key="route.path"
+                    class="col-start-1 row-start-1 min-w-0"
+                  />
+                </Transition>
+              </RouterView>
+            </div>
           </main>
         </div>
       </div>
@@ -111,6 +157,16 @@ onMounted(loadProfile)
 
 .page-fade-enter-from,
 .page-fade-leave-to {
+  opacity: 0;
+}
+
+.view-fade-enter-active,
+.view-fade-leave-active {
+  transition: opacity 250ms ease;
+}
+
+.view-fade-enter-from,
+.view-fade-leave-to {
   opacity: 0;
 }
 </style>

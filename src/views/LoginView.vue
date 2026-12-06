@@ -33,7 +33,7 @@ function updateNewZealandTime() {
     year: 'numeric',
   }).format(now)
 
-  newZealandTime.value = `Time: ${time} | Date: ${date} | Country: NZ`
+  newZealandTime.value = `Time: ${time} | Date: ${date}`
 }
 
 onMounted(() => {
@@ -157,12 +157,12 @@ async function submit() {
               :loading="loading"
               class="w-[150px] shrink-0 justify-center"
             />
-            <div class="min-w-0 flex-1 whitespace-nowrap text-right text-[9px] leading-tight">
-              <span class="block">21st Century Electronics</span>
-              <span class="block">Limited © Copyright</span>
-            </div>
+
+            <p class="mt-[10px] text-center text-[10px] leading-tight">{{ newZealandTime }}</p>
           </div>
-          <p class="mt-[10px] text-center text-[10px] leading-tight">{{ newZealandTime }}</p>
+          <div class="min-w-0 flex-1 whitespace-nowrap text-right text-[9px] leading-tight">
+            <span class="block">21st Century Electronics Limited © Copyright</span>
+          </div>
         </form>
       </section>
     </div>
