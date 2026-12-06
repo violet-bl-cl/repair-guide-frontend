@@ -19,7 +19,11 @@ import {
   type PaymentHistory,
 } from '@/api/generalCustomerApi'
 import GeneralEditPopUp from '@/components/GeneralEditPopUp.vue'
-import { generalCustomerBrands, generalCustomerDeviceTypes } from '@/constants/generalCustomer'
+import {
+  commonGeneralCustomerIssues,
+  generalCustomerBrands,
+  generalCustomerDeviceTypes,
+} from '@/constants/generalCustomer'
 import axios from 'axios'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useToast } from '@nuxt/ui/runtime/composables/useToast.js'
@@ -91,11 +95,21 @@ const pageSizeOptions = [10, 25, 50, 100].map((value) => ({
 }))
 const brandOptions = generalCustomerBrands
 const deviceTypeOptions = generalCustomerDeviceTypes
+const issueTags = commonGeneralCustomerIssues
 const rangeStart = computed(() => (total.value ? (page.value - 1) * pageSize.value + 1 : 0))
 const rangeEnd = computed(() => Math.min(page.value * pageSize.value, total.value))
 
 const newPayment = (): PaymentHistory & { payedDate: string } => ({ deposit: 0, payedDate: '' })
 const newContact = (): ContactHistory & { contactDate: string } => ({ notes: '', contactDate: '' })
+
+function appendIssueTag(tag: string) {
+  const issues = form.issues
+    .split(',')
+    .map((issue) => issue.trim())
+    .filter(Boolean)
+  if (issues.some((issue) => issue.toLowerCase() === tag.toLowerCase())) return
+  form.issues = [...issues, tag].join(', ')
+}
 
 const form = reactive({
   jobNumber: '',
@@ -653,9 +667,31 @@ async function createCustomer() {
                   class="w-full"
                 />
               </UFormField>
-              <UFormField label="Issues" required class="sm:col-span-2">
-                <UTextarea v-model="form.issues" required class="w-full" />
-              </UFormField>
+              <div class="space-y-1 sm:col-span-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <label for="add-customer-issues" class="text-sm font-medium">Issues</label>
+                  <div class="flex flex-wrap gap-1" aria-label="Common issue tags">
+                    <UButton
+                      v-for="tag in issueTags"
+                      :key="tag"
+                      :label="tag"
+                      type="button"
+                      size="xs"
+                      color="neutral"
+                      variant="outline"
+                      @click="appendIssueTag(tag)"
+                    />
+                  </div>
+                </div>
+                <UFormField required>
+                  <UTextarea
+                    id="add-customer-issues"
+                    v-model="form.issues"
+                    required
+                    class="w-full"
+                  />
+                </UFormField>
+              </div>
               <UFormField label="Service charge" required>
                 <UInput
                   v-model.number="form.serviceCharge"
