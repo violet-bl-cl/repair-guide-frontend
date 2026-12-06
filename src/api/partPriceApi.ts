@@ -35,6 +35,12 @@ export type Part = {
   description?: string
 }
 
+export type BrandQuantity = {
+  brand: string
+  name: string
+  quantity: number
+}
+
 export type CreatePartInput = {
   year: string
   modelId: number
@@ -188,6 +194,17 @@ export async function getLowStockParts(
   signal?: AbortSignal,
 ): Promise<{ data: Part[]; total: number }> {
   const { data } = await apiClient.get('/parts/low-stock', { params, signal })
+  return data
+}
+
+export async function getQuantitiesByBrand(
+  params: { brand?: string; partId?: number },
+  signal?: AbortSignal,
+): Promise<BrandQuantity[]> {
+  const { data } = await apiClient.get<BrandQuantity[]>('/parts/quantity-by-brand', {
+    params,
+    signal,
+  })
   return data
 }
 

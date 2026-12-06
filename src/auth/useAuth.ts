@@ -20,7 +20,7 @@ export function logout() {
   clearSession()
   token.value = null
   profile.value = null
-  router.push({ name: 'login' })
+  void router.replace({ name: 'login' })
 }
 
 scheduleAutoLogout() // covers a page refresh while still logged in

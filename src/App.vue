@@ -12,11 +12,15 @@ let clockInterval: ReturnType<typeof setInterval> | undefined
 
 const menus = computed(() => [
   { label: 'Dashboard', icon: 'i-lucide-house', to: '/' },
-  { label: 'Repair services', icon: 'i-lucide-coins', to: '/repair-services' },
-  { label: 'Part repair', icon: 'i-lucide-circle-dollar-sign', to: '/part-repair' },
-  { label: 'Customer list', icon: 'i-lucide-users-round', to: '/customer-list' },
+  { label: 'Repair services', icon: 'i-lucide-wrench', to: '/repair-services' },
+  { label: 'Repair prices', icon: 'i-lucide-circle-dollar-sign', to: '/part-repair' },
+  { label: 'Customers', icon: 'i-lucide-users-round', to: '/customer-list' },
+  { label: 'SCR Customers', icon: 'i-lucide-users-round', to: '/customer-list' },
   { label: 'Parts inventory', icon: 'i-lucide-database-search', to: '/part-list' },
-  { label: 'Scan part', icon: 'i-lucide-scan-qr-code', to: '/part-scan' },
+])
+
+const utilityMenus = computed(() => [
+  { label: 'Scanner', icon: 'i-lucide-scan-qr-code', to: '/part-scan' },
 ])
 
 function updateLocalDateTime() {
@@ -50,7 +54,7 @@ onBeforeUnmount(() => {
   <UApp :toaster="{ position: 'top-center' }">
     <Transition name="page-fade" mode="out-in">
       <div
-        v-if="isAuthenticated && route.name !== 'login'"
+        v-if="isAuthenticated && route.name !== 'login' && route.name !== 'not-found'"
         class="flex h-dvh w-full overflow-hidden"
       >
         <USidebar
@@ -63,6 +67,7 @@ onBeforeUnmount(() => {
             inner: 'bg-neutral-950 divide-transparent',
             header: 'px-0',
             body: 'py-0',
+            footer: 'w-full flex-col items-stretch gap-2 px-2 py-3',
           }"
         >
           <template #header>
@@ -91,20 +96,34 @@ onBeforeUnmount(() => {
           </template>
 
           <template #footer>
-            <div class="flex min-w-0 items-center gap-2">
-              <span v-if="sidebarOpen" class="min-w-0 flex-1 truncate px-2 text-sm text-muted">
-                {{ profile?.username || 'Account' }}
-              </span>
-              <UButton
-                icon="i-lucide-log-out"
-                :label="sidebarOpen ? 'Logout' : undefined"
-                color="neutral"
-                variant="ghost"
-                :square="!sidebarOpen"
-                class="shrink-0"
-                :aria-label="sidebarOpen ? undefined : 'Logout'"
-                @click="logout"
-              />
+            <div class="flex w-full min-w-0 flex-col gap-2">
+              <div class="border-t border-neutral-800 pt-2">
+                <p v-if="sidebarOpen" class="px-2 pb-1 text-xs font-semibold text-muted">
+                  Utilities
+                </p>
+                <UNavigationMenu
+                  :key="sidebarOpen ? 'utilities-expanded' : 'utilities-collapsed'"
+                  :items="utilityMenus"
+                  orientation="vertical"
+                  :ui="{ link: 'p-1.5 overflow-hidden' }"
+                />
+              </div>
+
+              <div class="flex min-w-0 items-center gap-2">
+                <span v-if="sidebarOpen" class="min-w-0 flex-1 truncate px-2 text-sm text-muted">
+                  {{ profile?.username || 'Account' }}
+                </span>
+                <UButton
+                  icon="i-lucide-log-out"
+                  :label="sidebarOpen ? 'Logout' : undefined"
+                  color="neutral"
+                  variant="ghost"
+                  :square="!sidebarOpen"
+                  class="shrink-0"
+                  :aria-label="sidebarOpen ? undefined : 'Logout'"
+                  @click="logout"
+                />
+              </div>
             </div>
           </template>
         </USidebar>

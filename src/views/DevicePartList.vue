@@ -246,7 +246,7 @@ watch(
 </script>
 
 <template>
-  <div class="flex h-[calc(100dvh-63px)] flex-col p-3">
+  <div class="flex h-[calc(100dvh-5.5rem)] min-h-0 flex-col overflow-hidden p-3">
     <div class="flex flex-wrap items-center gap-2 m-3">
       <UInput v-model="search.brand" icon="i-lucide-search" placeholder="Brand" size="sm" />
       <UInput v-model="search.name" icon="i-lucide-search" placeholder="Name" size="sm" />

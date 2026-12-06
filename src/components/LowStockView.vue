@@ -44,29 +44,28 @@ defineExpose({ refresh: fetchLowStock })
 
 const columns: TableColumn<Part>[] = [
   { accessorKey: 'brand', header: 'Brand' },
-  { accessorKey: 'name', header: 'Name' },
-  { accessorKey: 'partType', header: 'Part Name' },
+  { accessorKey: 'partType', header: 'Part Type' },
   { id: 'quantity', header: 'Qty', accessorFn: (row) => row.quantity ?? 0 },
   { accessorKey: 'model', header: 'Model' },
 ]
 </script>
 
 <template>
-  <div class="flex flex-col" :style="{ height: 'calc(100% - 63px)' }">
-    <div class="flex items-center justify-between px-2 py-1 border-b border-default">
+  <div class="flex h-full min-h-0 flex-col">
+    <div class="flex shrink-0 items-center justify-between border-b border-default px-2 py-1">
       <span class="text-xs font-semibold">Low Stock</span>
       <span class="text-xs text-muted">{{ total }} items</span>
     </div>
 
-    <p v-if="error" class="px-2 py-1 text-xs text-red-500">{{ error }}</p>
+    <p v-if="error" class="shrink-0 px-2 py-1 text-xs text-red-500">{{ error }}</p>
 
-    <div class="relative flex-1 min-h-0">
+    <div class="relative min-h-0 flex-1 overflow-hidden">
       <UTable
         :data="rows"
         :columns="columns"
         :ui="{
           root: 'h-full overflow-auto',
-          base: 'table-fixed',
+          base: 'w-full table-fixed',
           thead: 'sticky top-0 z-10 bg-default',
           th: 'px-2 py-1 text-[10.5px]',
           td: 'px-2 py-0.5 text-[10.5px]',
@@ -85,7 +84,7 @@ const columns: TableColumn<Part>[] = [
       </div>
     </div>
 
-    <div class="flex items-center justify-end px-2 py-1 border-t border-default">
+    <div class="flex shrink-0 items-center justify-end border-t border-default px-2 py-1">
       <UPagination
         v-model:page="page"
         size="xs"

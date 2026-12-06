@@ -14,12 +14,17 @@ apiClient.interceptors.request.use((config) => {
   return config
 })
 
-;(apiClient.interceptors.response.use((res) => res),
-  (error: any) => {
-    const isLogin = error.config?.url?.includes('/auth/login')
-    if (error.response?.status === 401 && !isLogin) {
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error: unknown) => {
+    const isUnauthorized = axios.isAxiosError(error) && error.response?.status === 401
+    const isLogin = axios.isAxiosError(error) && error.config?.url?.includes('/auth/login')
+
+    if (isUnauthorized && !isLogin) {
       clearSession()
-      window.location.assign('/login')
+      window.location.replace('/login')
     }
+
     return Promise.reject(error)
-  })
+  },
+)

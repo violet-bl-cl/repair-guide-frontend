@@ -40,6 +40,12 @@ const router = createRouter({
       component: () => import('@/views/LoginView.vue'),
       meta: { public: true },
     },
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'not-found',
+      component: () => import('@/views/PageNotFound.vue'),
+      meta: { public: true },
+    },
   ],
 })
 
