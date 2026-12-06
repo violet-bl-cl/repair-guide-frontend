@@ -15,6 +15,7 @@ declare module 'vue' {
     AddPartPopUp: typeof import('./src/components/AddPartPopUp.vue')['default']
     AppleIcon: typeof import('./src/components/icons/AppleIcon.vue')['default']
     CenturyIcon: typeof import('./src/components/icons/CenturyIcon.vue')['default']
+    GeneralEditPopUp: typeof import('./src/components/GeneralEditPopUp.vue')['default']
     LabelPrintPopUp: typeof import('./src/components/LabelPrintPopUp.vue')['default']
     LowStockView: typeof import('./src/components/LowStockView.vue')['default']
     OppoIcon: typeof import('./src/components/icons/OppoIcon.vue')['default']
@@ -23,8 +24,10 @@ declare module 'vue' {
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     SamsungIcon: typeof import('./src/components/icons/SamsungIcon.vue')['default']
+    UAlert: typeof import('./node_modules/@nuxt/ui/dist/runtime/components/Alert.vue')['default']
     UApp: typeof import('./node_modules/@nuxt/ui/dist/runtime/components/App.vue')['default']
     UButton: typeof import('./node_modules/@nuxt/ui/dist/runtime/components/Button.vue')['default']
+    UCheckbox: typeof import('./node_modules/@nuxt/ui/dist/runtime/components/Checkbox.vue')['default']
     UFormField: typeof import('./node_modules/@nuxt/ui/dist/runtime/components/FormField.vue')['default']
     UIcon: typeof import('./node_modules/@nuxt/ui/dist/runtime/vue/components/Icon.vue')['default']
     UInput: typeof import('./node_modules/@nuxt/ui/dist/runtime/components/Input.vue')['default']
@@ -37,6 +40,7 @@ declare module 'vue' {
     USidebar: typeof import('./node_modules/@nuxt/ui/dist/runtime/components/Sidebar.vue')['default']
     USlideover: typeof import('./node_modules/@nuxt/ui/dist/runtime/components/Slideover.vue')['default']
     UTable: typeof import('./node_modules/@nuxt/ui/dist/runtime/components/Table.vue')['default']
+    UTextarea: typeof import('./node_modules/@nuxt/ui/dist/runtime/components/Textarea.vue')['default']
   }
 }
 
@@ -45,6 +49,7 @@ declare global {
   const AddPartPopUp: typeof import('./src/components/AddPartPopUp.vue')['default']
   const AppleIcon: typeof import('./src/components/icons/AppleIcon.vue')['default']
   const CenturyIcon: typeof import('./src/components/icons/CenturyIcon.vue')['default']
+  const GeneralEditPopUp: typeof import('./src/components/GeneralEditPopUp.vue')['default']
   const LabelPrintPopUp: typeof import('./src/components/LabelPrintPopUp.vue')['default']
   const LowStockView: typeof import('./src/components/LowStockView.vue')['default']
   const OppoIcon: typeof import('./src/components/icons/OppoIcon.vue')['default']
@@ -53,8 +58,10 @@ declare global {
   const RouterLink: typeof import('vue-router')['RouterLink']
   const RouterView: typeof import('vue-router')['RouterView']
   const SamsungIcon: typeof import('./src/components/icons/SamsungIcon.vue')['default']
+  const UAlert: typeof import('./node_modules/@nuxt/ui/dist/runtime/components/Alert.vue')['default']
   const UApp: typeof import('./node_modules/@nuxt/ui/dist/runtime/components/App.vue')['default']
   const UButton: typeof import('./node_modules/@nuxt/ui/dist/runtime/components/Button.vue')['default']
+  const UCheckbox: typeof import('./node_modules/@nuxt/ui/dist/runtime/components/Checkbox.vue')['default']
   const UFormField: typeof import('./node_modules/@nuxt/ui/dist/runtime/components/FormField.vue')['default']
   const UIcon: typeof import('./node_modules/@nuxt/ui/dist/runtime/vue/components/Icon.vue')['default']
   const UInput: typeof import('./node_modules/@nuxt/ui/dist/runtime/components/Input.vue')['default']
@@ -67,4 +74,5 @@ declare global {
   const USidebar: typeof import('./node_modules/@nuxt/ui/dist/runtime/components/Sidebar.vue')['default']
   const USlideover: typeof import('./node_modules/@nuxt/ui/dist/runtime/components/Slideover.vue')['default']
   const UTable: typeof import('./node_modules/@nuxt/ui/dist/runtime/components/Table.vue')['default']
+  const UTextarea: typeof import('./node_modules/@nuxt/ui/dist/runtime/components/Textarea.vue')['default']
 }

@@ -1,0 +1,292 @@
+<script setup lang="ts">
+import {
+  updateGeneralCustomer,
+  type ContactHistory,
+  type GeneralCustomer,
+  type PaymentHistory,
+} from '@/api/generalCustomerApi'
+import axios from 'axios'
+import { computed, reactive, ref, watch } from 'vue'
+import { generalCustomerBrands, generalCustomerDeviceTypes } from '@/constants/generalCustomer'
+import { useToast } from '@nuxt/ui/runtime/composables/useToast.js'
+
+const props = defineProps<{ customer: GeneralCustomer | null }>()
+const emit = defineEmits<{ saved: [] }>()
+const open = defineModel<boolean>('open', { default: false })
+const toast = useToast()
+const saving = ref(false)
+const customerId = computed(() => props.customer?.generalId ?? props.customer?.id)
+const brandOptions = computed(() => [
+  ...new Set([...generalCustomerBrands, form.brand].filter(Boolean)),
+])
+const deviceTypeOptions = computed(() => [
+  ...new Set([...generalCustomerDeviceTypes, form.deviceType].filter(Boolean)),
+])
+
+const form = reactive({
+  customerName: '',
+  phoneNumber: '',
+  deviceType: '',
+  deviceModel: '',
+  brand: '',
+  issues: '',
+  pickedDates: '',
+  pickedUp: false,
+  serviceCharge: 0,
+  paymentHistories: [] as (PaymentHistory & { payedDate: string })[],
+  contactHistories: [] as (ContactHistory & { contactDate: string })[],
+})
+
+function toLocalDateTime(value?: string) {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
+}
+
+function toIsoDateTime(value: string) {
+  return value ? new Date(value).toISOString() : undefined
+}
+
+function loadCustomer(customer: GeneralCustomer) {
+  const details = customer.customer as Partial<GeneralCustomer['customer']> | undefined
+  const payments = Array.isArray(details?.paymentHistories) ? details.paymentHistories : []
+  const contacts = Array.isArray(customer.contactHistories) ? customer.contactHistories : []
+
+  form.customerName = String(details?.customerName ?? '')
+  form.phoneNumber = String(details?.phoneNumber ?? '')
+  form.deviceType = String(details?.deviceType ?? '')
+  form.deviceModel = String(details?.deviceModel ?? '')
+  form.brand = String(details?.brand ?? '')
+  form.issues = String(details?.issues ?? '')
+  form.pickedDates = toLocalDateTime(details?.pickedDates)
+  form.pickedUp = details?.pickedUp ?? false
+  form.serviceCharge = Number(customer.serviceCharge) || 0
+  form.paymentHistories = payments.map((payment) => ({
+    deposit: Number(payment.deposit) || 0,
+    payedDate: toLocalDateTime(payment.payedDate),
+  }))
+  form.contactHistories = contacts.map((contact) => ({
+    notes: String(contact.notes ?? ''),
+    contactDate: toLocalDateTime(contact.contactDate),
+  }))
+}
+
+watch(
+  [open, () => props.customer],
+  ([isOpen, customer]) => {
+    if (isOpen && customer) loadCustomer(customer)
+  },
+  { immediate: true },
+)
+
+function addPayment() {
+  form.paymentHistories.push({ deposit: 0, payedDate: '' })
+}
+
+function addContact() {
+  form.contactHistories.push({ notes: '', contactDate: '' })
+}
+
+async function saveChanges() {
+  if (saving.value || customerId.value == null) return
+  saving.value = true
+
+  try {
+    await updateGeneralCustomer(customerId.value, {
+      customer: {
+        customerName: form.customerName.trim(),
+        phoneNumber: form.phoneNumber.trim(),
+        deviceType: form.deviceType.trim(),
+        deviceModel: form.deviceModel.trim(),
+        brand: form.brand.trim(),
+        issues: form.issues.trim(),
+        ...(form.pickedDates ? { pickedDates: toIsoDateTime(form.pickedDates) } : {}),
+        pickedUp: form.pickedUp,
+        paymentHistories: form.paymentHistories.map((payment) => ({
+          deposit: Number(payment.deposit),
+          ...(payment.payedDate ? { payedDate: toIsoDateTime(payment.payedDate) } : {}),
+        })),
+      },
+      serviceCharge: Number(form.serviceCharge),
+      contactHistories: form.contactHistories.map((contact) => ({
+        notes: contact.notes.trim(),
+        ...(contact.contactDate ? { contactDate: toIsoDateTime(contact.contactDate) } : {}),
+      })),
+    })
+
+    toast.add({ title: 'Customer updated', color: 'success' })
+    open.value = false
+    emit('saved')
+  } catch (saveError) {
+    const message = axios.isAxiosError(saveError)
+      ? (saveError.response?.data?.message ?? saveError.message)
+      : (saveError as Error).message
+    toast.add({ title: 'Could not update customer', description: String(message), color: 'error' })
+  } finally {
+    saving.value = false
+  }
+}
+</script>
+
+<template>
+  <USlideover
+    v-model:open="open"
+    side="right"
+    title="Edit customer"
+    description="Update customer, service, payment, and contact details."
+  >
+    <template #body>
+      <form class="space-y-5" @submit.prevent="saveChanges">
+        <section class="space-y-3">
+          <h2 class="text-sm font-semibold">Customer details</h2>
+          <UFormField label="Customer name" required>
+            <UInput v-model="form.customerName" required class="w-full" />
+          </UFormField>
+          <UFormField label="Phone number" required>
+            <UInput v-model="form.phoneNumber" required class="w-full" />
+          </UFormField>
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <UFormField label="Device type" required>
+              <USelect
+                v-model="form.deviceType"
+                :items="deviceTypeOptions"
+                placeholder="Select device type"
+                required
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField label="Device model" required>
+              <UInput v-model="form.deviceModel" required class="w-full" />
+            </UFormField>
+            <UFormField label="Brand" required>
+              <USelect
+                v-model="form.brand"
+                :items="brandOptions"
+                placeholder="Select brand"
+                required
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField label="Issues" required class="sm:col-span-2">
+              <UTextarea v-model="form.issues" required class="w-full" />
+            </UFormField>
+            <UFormField label="Service charge" required>
+              <UInput
+                v-model.number="form.serviceCharge"
+                type="number"
+                min="0"
+                step="0.01"
+                required
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField label="Picked date">
+              <UInput v-model="form.pickedDates" type="datetime-local" class="w-full" />
+            </UFormField>
+            <UCheckbox v-model="form.pickedUp" label="Picked up" class="self-end pb-2" />
+          </div>
+        </section>
+
+        <section class="space-y-3 border-t border-default pt-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold">Payment histories</h2>
+            <UButton
+              type="button"
+              size="xs"
+              icon="i-lucide-plus"
+              label="Add payment"
+              color="neutral"
+              variant="outline"
+              @click="addPayment"
+            />
+          </div>
+          <div
+            v-for="(payment, index) in form.paymentHistories"
+            :key="index"
+            class="grid grid-cols-[1fr_1fr_auto] items-end gap-2"
+          >
+            <UFormField :label="`Deposit ${index + 1}`">
+              <UInput
+                v-model.number="payment.deposit"
+                type="number"
+                min="0"
+                step="0.01"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField label="Paid date">
+              <UInput v-model="payment.payedDate" type="datetime-local" class="w-full" />
+            </UFormField>
+            <UButton
+              type="button"
+              icon="i-lucide-trash-2"
+              color="error"
+              variant="ghost"
+              aria-label="Remove payment"
+              @click="form.paymentHistories.splice(index, 1)"
+            />
+          </div>
+        </section>
+
+        <section class="space-y-3 border-t border-default pt-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold">Contact histories</h2>
+            <UButton
+              type="button"
+              size="xs"
+              icon="i-lucide-plus"
+              label="Add contact"
+              color="neutral"
+              variant="outline"
+              @click="addContact"
+            />
+          </div>
+          <div
+            v-for="(contact, index) in form.contactHistories"
+            :key="index"
+            class="grid grid-cols-[1fr_auto] items-end gap-2"
+          >
+            <UFormField :label="`Notes ${index + 1}`" class="min-w-0">
+              <UTextarea v-model="contact.notes" required class="w-full" />
+            </UFormField>
+            <UButton
+              type="button"
+              icon="i-lucide-trash-2"
+              color="error"
+              variant="ghost"
+              aria-label="Remove contact history"
+              @click="form.contactHistories.splice(index, 1)"
+            />
+            <UFormField label="Contact date" class="col-span-2">
+              <UInput v-model="contact.contactDate" type="datetime-local" class="w-full" />
+            </UFormField>
+          </div>
+        </section>
+      </form>
+    </template>
+    <template #footer>
+      <div class="flex w-full justify-end gap-2">
+        <UButton label="Cancel" color="neutral" variant="outline" @click="open = false" />
+        <UButton
+          label="Save changes"
+          icon="i-lucide-save"
+          :loading="saving"
+          :disabled="
+            saving ||
+            customerId == null ||
+            !form.customerName?.trim() ||
+            !form.phoneNumber?.trim() ||
+            !form.deviceType?.trim() ||
+            !form.deviceModel?.trim() ||
+            !form.brand?.trim() ||
+            form.serviceCharge < 0 ||
+            form.paymentHistories.some((payment) => Number(payment.deposit) < 0) ||
+            form.contactHistories.some((contact) => !contact.notes?.trim())
+          "
+          @click="saveChanges"
+        />
+      </div>
+    </template>
+  </USlideover>
+</template>

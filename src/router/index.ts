@@ -4,6 +4,7 @@ import DeviceRepair from '../views/DeviceRepair.vue'
 import DeviceScanner from '../views/DeviceScan.vue'
 import DashBoard from '@/views/DashBoard.vue'
 import RepairServices from '@/views/RepairServices.vue'
+import GeneralCustomerList from '@/views/GeneralCustomerList.vue'
 import { getToken } from '@/auth/authStorage.ts'
 
 const router = createRouter({
@@ -28,6 +29,11 @@ const router = createRouter({
       path: '/part-list',
       name: 'century-parts',
       component: DevicePartList,
+    },
+    {
+      path: '/customer-list',
+      name: 'general-customers',
+      component: GeneralCustomerList,
     },
     {
       path: '/',

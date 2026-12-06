@@ -1,246 +1,193 @@
-<script lang="ts" setup>
-import { getPartByIdentifiers, getPrice, getPrices, type PriceResult } from '@/api/partPriceApi.ts'
-import { appleDevice } from '@/data/appleDevice'
-import { oppoDevice } from '@/data/oppoDevice'
-import { samsungDevice } from '@/data/samsungDevice'
-import type { DeviceModel } from '@/types/repairGuide'
-// DatabaseSearch, FileSpreadsheet, ScanLine,
-import { TabletSmartphone } from '@lucide/vue'
-import { computed, onMounted, ref } from 'vue'
-import AppleIcon from './../components/icons/AppleIcon.vue'
-import PriceList from './../components/PriceList.vue'
-const allDevices = ref<DeviceModel[]>([...appleDevice, ...samsungDevice, ...oppoDevice])
-const searchKeyword = ref('')
+<script setup lang="ts">
+import { getGroupedParts, type GroupedPartGroup } from '@/api/partPriceApi'
+import { brandNames } from '@/constants/brand'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import AppleIcon from '@/components/icons/AppleIcon.vue'
+import SamsungIcon from '@/components/icons/SamsungIcon.vue'
+import OppoIcon from '@/components/icons/OppoIcon.vue'
 
-const filteredDevices = computed(() => {
-  const keyword = searchKeyword.value.trim().toLowerCase()
+const groups = ref<GroupedPartGroup[]>([])
+const selectedBrand = ref('All')
+const searchQuery = ref('')
+const loading = ref(true)
+const error = ref('')
+let requestController: AbortController | undefined
 
-  let devices = allDevices.value
-  if (tabIndex.value === 1) {
-    devices = devices.filter((d) => d.repairGuide.deviceType.brand === 'Apple')
-  } else if (tabIndex.value === 2) {
-    devices = devices.filter((d) => d.repairGuide.deviceType.brand === 'Samsung')
-  } else if (tabIndex.value === 3) {
-    devices = devices.filter((d) => d.repairGuide.deviceType.brand === 'Oppo')
-  }
+const brandCategories = ['All', ...Object.values(brandNames)]
+const brandItems = brandCategories.map((brand) => ({
+  label: brand === 'All' ? 'All brands' : brand,
+  value: brand,
+}))
+const brandIcons = {
+  Apple: AppleIcon,
+  Samsung: SamsungIcon,
+  Oppo: OppoIcon,
+}
 
-  if (!keyword) return devices
-  return allDevices.value.filter((device) =>
-    device.repairGuide.deviceType.model.toLowerCase().includes(keyword),
-  )
+const filteredGroups = computed(() => {
+  const query = searchQuery.value.trim().toLowerCase()
+
+  return groups.value.filter((group) => {
+    const matchesBrand = selectedBrand.value === 'All' || group.parent.brand === selectedBrand.value
+    const matchesSearch =
+      !query ||
+      [
+        group.parent.brand,
+        group.parent.model,
+        group.parent.name,
+        group.parent.code,
+        ...group.parts.map((part) => part.partType),
+      ]
+        .join(' ')
+        .toLowerCase()
+        .includes(query)
+
+    return matchesBrand && matchesSearch
+  })
 })
-//tab index for models
-const tabIndex = ref(0)
 
-const setTabIndex = (value: number) => {
-  tabIndex.value = value
-}
-
-const pageIndex = ref(0)
-const setPageIndex = (value: number) => {
-  pageIndex.value = value
-}
-
-//get api here
-// --- Single lookup ---
-const secondUrl = ref(
-  'https://nzsunnyway.co.nz/product/original-lcd-screen-for-samsung-galaxy-s25-ultra-sm-s938-with-black-frame-a-grade/',
+const visiblePartCount = computed(() =>
+  filteredGroups.value.reduce((count, group) => count + group.parts.length, 0),
 )
-// const singleUrl = ref('https://nzsunnyway.co.nz/product/lcd-screen-samsung-a30s/')
-const singleLoading = ref(false)
-const singleError = ref<string | null>(null)
-const singleResult = ref<PriceResult | null>(null)
 
-async function handleSingleLookup() {
-  singleLoading.value = true
-  singleError.value = null
-  singleResult.value = null
+function formatPrice(value: number | null) {
+  if (value === null || !Number.isFinite(value)) return 'Price unavailable'
+  return new Intl.NumberFormat('en-NZ', { style: 'currency', currency: 'NZD' }).format(value)
+}
+
+async function loadGroupedParts() {
+  requestController?.abort()
+  const controller = new AbortController()
+  requestController = controller
+  loading.value = true
+  error.value = ''
 
   try {
-    singleResult.value = await getPrice(secondUrl.value)
-  } catch (e: any) {
-    singleError.value = e.response?.data?.message || e.message
+    groups.value = await getGroupedParts(controller.signal)
+  } catch {
+    if (!controller.signal.aborted) error.value = 'Could not load parts and prices.'
   } finally {
-    singleLoading.value = false
+    if (requestController === controller) loading.value = false
   }
 }
 
-// --- Bulk lookup ---
-const bulkUrls = ref([
-  'https://nzsunnyway.co.nz/product/lcd-screen-samsung-a30s/',
-  'https://nzsunnyway.co.nz/product/lcd-screen-samsung-a50/',
-])
-const bulkLoading = ref(false)
-const bulkError = ref<string | null>(null)
-const bulkResults = ref<PriceResult[]>([])
-// const isExporting = ref(false)
-
-async function handleBulkLookup() {
-  bulkLoading.value = true
-  bulkError.value = null
-  bulkResults.value = []
-
-  try {
-    bulkResults.value = await getPrices(bulkUrls.value)
-  } catch (e: any) {
-    bulkError.value = e.response?.data?.message || e.message
-  } finally {
-    bulkLoading.value = false
-  }
-}
-
-onMounted(async () => {
-  handleSingleLookup()
-  handleBulkLookup()
-  //testing
-  const part = await getPartByIdentifiers(2, 1, 3)
-  console.log(part)
-})
+onMounted(loadGroupedParts)
+onBeforeUnmount(() => requestController?.abort())
 </script>
+
 <template>
-  <div class="flex flex-col sticky repair-header top-[63px] z-10 w-[100%]">
-    <div class="flex justify-between top-0 z-10 bg-white p-2 repair-header">
-      <div>
-        <input
-          v-model="searchKeyword"
-          type="text"
-          placeholder="Search model: iPhone x..."
-          class="flex flex-start p-2 mb-4"
+  <div class="-mt-4 -mb-4 flex min-h-[calc(100dvh-3.5rem)] flex-col gap-2 p-4">
+    <header
+      class="sticky top-0 z-10 flex flex-col gap-2 border-b border-default bg-default/95 py-1 backdrop-blur sm:flex-row sm:items-center sm:justify-between"
+    >
+      <div class="flex min-w-0 items-center gap-2">
+        <UInput
+          v-model="searchQuery"
+          icon="i-lucide-search"
+          placeholder="Search model or part"
+          size="sm"
+          class="w-full sm:w-64"
+        />
+        <UButton
+          icon="i-lucide-refresh-cw"
+          color="neutral"
+          variant="ghost"
+          size="sm"
+          aria-label="Refresh parts and prices"
+          :loading="loading"
+          @click="loadGroupedParts"
         />
       </div>
-      <div class="flex-end flex gap-0.5">
-        <div
-          :style="{ backgroundColor: tabIndex === 0 ? '#b3b3b3' : '#ffffff' }"
-          class="bg-[#ffffff] hover:bg-[#4c4c4c] w-10 h-10 flex justify-center rounded items-center cursor-pointer select-none"
-          @click="setTabIndex(0)"
-        >
-          <TabletSmartphone :style="{ color: 'black' }" />
-        </div>
-        <div
-          :style="{ backgroundColor: tabIndex === 1 ? '#b3b3b3' : '#ffffff' }"
-          class="bg-[#ffffff] hover:bg-[#4c4c4c] w-10 h-10 flex justify-center rounded items-center cursor-pointer select-none"
-          @click="setTabIndex(1)"
-        >
-          <AppleIcon />
-        </div>
-        <div
-          :style="{ backgroundColor: tabIndex === 2 ? '#b3b3b3' : '#ffffff' }"
-          class="bg-[#ffffff] hover:bg-[#4c4c4c] w-10 h-10 flex justify-center rounded items-center cursor-pointer select-none"
-          @click="setTabIndex(2)"
-        >
-          <SamsungIcon />
-        </div>
-        <div
-          :style="{ backgroundColor: tabIndex === 3 ? '#b3b3b3' : '#ffffff' }"
-          class="bg-[#ffffff] hover:bg-[#4c4c4c] w-10 h-10 flex justify-center rounded items-center cursor-pointer select-none"
-          @click="setTabIndex(3)"
-        >
-          <OppoIcon />
-        </div>
-      </div>
-      <!-- <div name="find-my-imei" class="pl-2">
-      <input
-        v-model="searchKeyword"
-        type="text"
-        placeholder="Enter IMEI or SN..."
-        class="flex flex-start p-2 mb-4"
+
+      <USelect
+        v-model="selectedBrand"
+        :items="brandItems"
+        size="sm"
+        class="w-44 shrink-0"
+        aria-label="Filter parts by brand"
+        :ui="{ content: 'z-[100]' }"
       />
-    </div> -->
+    </header>
+
+    <div class="flex items-center justify-between text-xs text-muted">
+      <h1 class="text-base font-semibold text-highlighted">Device Repair</h1>
+      <span>{{ filteredGroups.length }} devices · {{ visiblePartCount }} parts</span>
     </div>
-    <div class="flex repair-info bg-white text-xs border-b-1 sticky top-0 z-10 pb-2">
-      <div
-        class="p-2 text-sm rounded cursor-pointer"
-        :style="{
-          backgroundColor: pageIndex === 0 ? '#b3b3b3' : '#ffffff',
-          fontWeight: pageIndex === 0 ? 'bold' : 'normal',
-        }"
-        @click="setPageIndex(0)"
-      >
-        21st Century
-      </div>
-      <div
-        class="p-2 text-sm rounded cursor-pointer"
-        :style="{
-          backgroundColor: pageIndex === 1 ? '#b3b3b3' : '#ffffff',
-          fontWeight: pageIndex === 1 ? 'bold' : 'normal',
-        }"
-        @click="setPageIndex(1)"
-      >
-        NZSunnyWay
-      </div>
+
+    <div v-if="loading" class="grid min-h-64 place-items-center text-sm text-muted">
+      <span class="flex items-center gap-2">
+        <UIcon name="i-lucide-loader-circle" class="size-5 animate-spin" />
+        Loading parts…
+      </span>
     </div>
-  </div>
-  <!-- API TEST -->
-  <!-- <div>
-    {{ singleResult || 'Get Price' }}
-  </div> -->
-  <!-- <div>{{ bulkResults }}</div> -->
-  <div class="grid grid-cols-3 gap-4 justify-center min-width-[1000px] repair-list">
-    <PriceList v-if="pageIndex === 0" :devices="filteredDevices" />
-    <PriceList v-else-if="pageIndex === 1" :devices="filteredDevices" />
+    <div v-else-if="error" class="grid min-h-64 place-items-center text-sm text-red-600">
+      {{ error }}
+    </div>
+    <div
+      v-else-if="!filteredGroups.length"
+      class="grid min-h-64 place-items-center text-sm text-muted"
+    >
+      No matching devices found.
+    </div>
+    <div v-else class="grid grid-cols-1 items-start gap-3 md:grid-cols-2 2xl:grid-cols-3">
+      <article
+        v-for="group in filteredGroups"
+        :key="group.parent.code"
+        class="min-w-0 rounded-md border border-default bg-default p-4 shadow-sm"
+      >
+        <header class="flex h-10 items-start justify-between gap-3 border-b border-default pb-2">
+          <div class="min-w-0">
+            <h2 class="truncate text-sm font-semibold">Device Information</h2>
+            <p class="mt-1 truncate text-xs text-muted">
+              {{ group.parent.name }} · {{ group.parent.model }} · {{ group.parent.year }}
+            </p>
+          </div>
+          <component
+            :is="brandIcons[group.parent.brand as keyof typeof brandIcons]"
+            v-if="group.parent.brand in brandIcons"
+            class="max-h-9 w-auto max-w-12 shrink-0 object-contain"
+            :aria-label="group.parent.brand"
+          />
+          <span v-else class="shrink-0 text-xs font-medium">{{ group.parent.brand }}</span>
+        </header>
+
+        <p class="mt-2 truncate text-xs text-muted" :title="group.parent.code">
+          Code: {{ group.parent.code }}
+        </p>
+
+        <div class="mt-3 flex items-center justify-between border-b border-default pb-2">
+          <h3 class="text-xs font-medium text-muted">Part</h3>
+          <h3 class="text-xs font-medium text-muted">Retail Price</h3>
+        </div>
+
+        <div class="divide-y divide-default">
+          <div
+            v-for="part in group.parts"
+            :key="part.partId"
+            class="flex items-center justify-between gap-3 py-1"
+          >
+            <div class="flex min-w-0 flex-1 items-center justify-between gap-3">
+              <p class="truncate text-sm font-medium" :title="part.partType">
+                {{ part.partType }}
+              </p>
+              <span
+                class="flex shrink-0 items-center gap-3 rounded-sm px-1.5 py-1 text-[10px]"
+                :class="part.quantity > 0 ? 'text-green-700' : 'text-red-600'"
+                :title="part.quantity > 0 ? `${part.quantity} in stock` : 'Out of stock'"
+              >
+                <UIcon
+                  :name="part.quantity > 0 ? 'i-lucide-circle-check' : 'i-lucide-circle-x'"
+                  class="size-3"
+                />
+                Qty {{ part.quantity }}
+              </span>
+            </div>
+            <p class="shrink-0 text-right text-sm font-semibold">
+              {{ formatPrice(part.retailPrice) }}
+            </p>
+          </div>
+        </div>
+      </article>
+    </div>
   </div>
 </template>
-
-<style scoped>
-header {
-  line-height: 1.5;
-  max-height: 100vh;
-}
-
-.logo {
-  display: block;
-  margin: 0 auto 2rem;
-}
-
-nav {
-  width: 100%;
-  font-size: 12px;
-  text-align: center;
-  margin-top: 2rem;
-}
-
-nav a.router-link-exact-active {
-  color: var(--color-text);
-}
-
-nav a.router-link-exact-active:hover {
-  background-color: transparent;
-}
-
-nav a {
-  display: inline-block;
-  padding: 0 1rem;
-  border-left: 1px solid var(--color-border);
-}
-
-nav a:first-of-type {
-  border: 0;
-}
-
-@media (min-width: 1024px) {
-  header {
-    display: flex;
-    place-items: center;
-    padding-right: calc(var(--section-gap) / 2);
-  }
-
-  .logo {
-    margin: 0 2rem 0 0;
-  }
-
-  header .wrapper {
-    display: flex;
-    place-items: flex-start;
-    flex-wrap: wrap;
-  }
-
-  nav {
-    text-align: left;
-    margin-left: -1rem;
-    font-size: 1rem;
-
-    padding: 1rem 0;
-    margin-top: 1rem;
-  }
-}
-</style>

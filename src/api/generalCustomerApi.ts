@@ -1,0 +1,70 @@
+import { apiClient } from '@/api/apiClient'
+import type { PaginatedResponse } from '@/types/paginatedResponse'
+
+export type PaymentHistory = {
+  deposit: number
+  payedDate?: string
+}
+
+export type ContactHistory = {
+  notes: string
+  contactDate?: string
+}
+
+export type GeneralCustomer = {
+  id?: number
+  generalId?: number
+  jobNumber?: number
+  serviceCharge: number
+  customer: {
+    customerName: string
+    phoneNumber: string
+    deviceType: string
+    deviceModel: string
+    brand: string
+    issues?: string
+    pickedDates?: string
+    pickedUp?: boolean
+    paymentHistories?: PaymentHistory[]
+  }
+  contactHistories?: ContactHistory[]
+}
+
+export type AddGeneralCustomer = Omit<GeneralCustomer, 'id' | 'generalId'> & {
+  customer: GeneralCustomer['customer'] & { issues: string }
+}
+
+export type UpdateGeneralCustomer = {
+  customer?: Partial<GeneralCustomer['customer']>
+  serviceCharge?: number
+  contactHistories?: ContactHistory[]
+}
+
+export async function getGeneralCustomers(
+  params: {
+    page: number
+    pageSize: number
+    customerName?: string
+    phoneNumber?: string
+  },
+  signal?: AbortSignal,
+): Promise<PaginatedResponse<GeneralCustomer>> {
+  const { data } = await apiClient.get<PaginatedResponse<GeneralCustomer>>('/generalCustomer', {
+    params,
+    signal,
+  })
+  return data
+}
+
+export async function addGeneralCustomer(payload: AddGeneralCustomer): Promise<GeneralCustomer> {
+  const { data } = await apiClient.post<GeneralCustomer>('/generalCustomer', payload)
+  return data
+}
+
+export async function updateGeneralCustomer(
+  generalId: number,
+  payload: UpdateGeneralCustomer,
+): Promise<GeneralCustomer> {
+  const { data } = await apiClient.patch<GeneralCustomer>(`/generalCustomer/${generalId}`, payload)
+  return data
+}

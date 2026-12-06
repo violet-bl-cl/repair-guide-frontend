@@ -43,6 +43,26 @@ export type BrandQuantity = {
   quantity: number
 }
 
+export type GroupedPartGroup = {
+  parent: {
+    code: string
+    year: string
+    brandId: number
+    modelId: number
+    brand: string
+    model: string
+    name: string
+  }
+  parts: {
+    partId: number
+    partType: string
+    quantity: number
+    retailPrice: number | null
+  }[]
+}
+
+export type GroupedPartRow = GroupedPartGroup['parent'] & GroupedPartGroup['parts'][number]
+
 export type CreatePartInput = {
   year: string
   modelId: number
@@ -108,6 +128,11 @@ export async function getProfile(): Promise<Profile> {
 
 export async function getParts(): Promise<Part[]> {
   const { data } = await apiClient.get<Part[]>('/parts')
+  return data
+}
+
+export async function getGroupedParts(signal?: AbortSignal): Promise<GroupedPartGroup[]> {
+  const { data } = await apiClient.get<GroupedPartGroup[]>('/parts/grouped', { signal })
   return data
 }
 
