@@ -4,4 +4,5 @@ export type PartsSearchQuery = {
   brand?: string
   name?: string
   model?: string
+  partId?: number // new
 }

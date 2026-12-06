@@ -1,56 +1,20 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { exportParts } from './api/partPriceApi'
+import { useRoute } from 'vue-router'
 import { useAuth } from './auth/useAuth'
 
 const { isAuthenticated, profile, loadProfile, logout } = useAuth()
+const route = useRoute()
 
-const isExporting = ref(false)
-const exportFileName = computed(
-  () => `all-device-parts-${new Date().toISOString().slice(0, 10)}.xlsx`,
-)
-
-async function handleExport(): Promise<void> {
-  if (isExporting.value) return
-
-  isExporting.value = true
-
-  try {
-    const file = await exportParts()
-    const downloadUrl = URL.createObjectURL(file)
-    const link = document.createElement('a')
-    link.href = downloadUrl
-    link.download = exportFileName.value
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    URL.revokeObjectURL(downloadUrl)
-  } finally {
-    isExporting.value = false
-  }
-}
+const sidebarOpen = ref(true)
 
 const menus = computed(() => [
-  { label: '', icon: 'i-lucide-coins', to: '/repair-services' }, // was "icons" (typo)
-  { label: '', icon: 'i-lucide-circle-dollar-sign', to: '/part-repair' },
-  { label: '', icon: 'i-lucide-users-round', to: '/customer-list' },
-  { label: '', icon: 'i-lucide-database-search', to: '/part-list' },
-  { label: '', icon: 'i-lucide-scan-qr-code', to: '/part-scan' },
-  {
-    label: '',
-    icon: 'i-lucide-sheet',
-    onSelect: () => handleExport(),
-  },
-])
-
-// same items plus logout, for the mobile side menu
-const mobileMenus = computed(() => [
-  ...menus.value,
-  {
-    label: 'Logout',
-    icon: 'i-lucide-log-out',
-    onSelect: () => logout(),
-  },
+  { label: 'Dashboard', icon: 'i-lucide-house', to: '/' },
+  { label: 'Repair services', icon: 'i-lucide-coins', to: '/repair-services' },
+  { label: 'Part repair', icon: 'i-lucide-circle-dollar-sign', to: '/part-repair' },
+  { label: 'Customer list', icon: 'i-lucide-users-round', to: '/customer-list' },
+  { label: 'Parts inventory', icon: 'i-lucide-database-search', to: '/part-list' },
+  { label: 'Scan part', icon: 'i-lucide-scan-qr-code', to: '/part-scan' },
 ])
 
 onMounted(loadProfile)
@@ -58,37 +22,95 @@ onMounted(loadProfile)
 
 <template>
   <UApp :toaster="{ position: 'top-center' }">
-    <UHeader v-if="isAuthenticated">
-      <template #left>
-        <RouterLink to="/" class="flex items-center gap-2">
-          <img src="/centuryImgbw.png" alt="Dashboard" class="h-8 w-auto" />
-        </RouterLink>
-      </template>
+    <Transition name="page-fade" mode="out-in">
+      <div
+        v-if="isAuthenticated && route.name !== 'login'"
+        class="flex h-dvh w-full overflow-hidden"
+      >
+        <USidebar
+          v-model:open="sidebarOpen"
+          collapsible="icon"
+          rail
+          :ui="{
+            root: 'dark',
+            container: 'h-full',
+            inner: 'bg-neutral-950 divide-transparent',
+            body: 'py-0',
+          }"
+        >
+          <template #header>
+            <RouterLink to="/" class="flex min-w-0 items-center gap-3 px-2 py-2">
+              <img src="/centuryImgbw.png" alt="Century Repair" class="h-8 w-auto shrink-0" />
+              <span
+                v-if="sidebarOpen"
+                class="truncate rounded-lg border border-white bg-neutral-800 px-3 py-1.5 font-semibold text-white"
+              >
+                Web Portal
+              </span>
+            </RouterLink>
+          </template>
 
-      <UNavigationMenu :items="menus" />
+          <template #default="{ state }">
+            <UNavigationMenu
+              :key="state"
+              :items="menus"
+              orientation="vertical"
+              :ui="{ link: 'p-1.5 overflow-hidden' }"
+            />
+          </template>
 
-      <template #right>
-        <span v-if="profile" class="hidden text-sm text-muted sm:inline">
-          {{ profile.username }}
-        </span>
-        <UButton
-          icon="i-lucide-log-out"
-          label="Logout"
-          color="neutral"
-          variant="outline"
-          size="sm"
-          class="hidden sm:inline-flex"
-          @click="logout"
-        />
-      </template>
+          <template #footer>
+            <div class="flex min-w-0 items-center gap-2">
+              <span v-if="sidebarOpen" class="min-w-0 flex-1 truncate px-2 text-sm text-muted">
+                {{ profile?.username || 'Account' }}
+              </span>
+              <UButton
+                icon="i-lucide-log-out"
+                :label="sidebarOpen ? 'Logout' : undefined"
+                color="neutral"
+                variant="ghost"
+                :square="!sidebarOpen"
+                class="shrink-0"
+                :aria-label="sidebarOpen ? undefined : 'Logout'"
+                @click="logout"
+              />
+            </div>
+          </template>
+        </USidebar>
 
-      <template #body>
-        <UNavigationMenu :items="mobileMenus" orientation="vertical" class="-mx-2.5" />
-      </template>
-    </UHeader>
+        <div class="flex min-w-0 flex-1 flex-col">
+          <header class="flex h-14 shrink-0 items-center border-b border-default px-4">
+            <UButton
+              icon="i-lucide-panel-left"
+              color="neutral"
+              variant="ghost"
+              aria-label="Toggle sidebar"
+              @click="sidebarOpen = !sidebarOpen"
+            />
+          </header>
+          <main
+            class="min-h-0 flex-1 overflow-auto p-4 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            <RouterView />
+          </main>
+        </div>
+      </div>
 
-    <UMain>
-      <RouterView />
-    </UMain>
+      <main v-else class="h-dvh overflow-auto">
+        <RouterView />
+      </main>
+    </Transition>
   </UApp>
 </template>
+
+<style>
+.page-fade-enter-active,
+.page-fade-leave-active {
+  transition: opacity 250ms ease;
+}
+
+.page-fade-enter-from,
+.page-fade-leave-to {
+  opacity: 0;
+}
+</style>

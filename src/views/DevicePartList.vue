@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { searchParts, type Part } from '@/api/partPriceApi'
+import { exportParts, searchParts, type Part } from '@/api/partPriceApi'
 import LabelPrintPopUp from '@/components/LabelPrintPopUp.vue'
+import AddPartPopUp from '@/components/AddPartPopUp.vue'
 import type { TableColumn } from '@nuxt/ui'
 import axios from 'axios'
 import { computed, h, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { updatePartQuantity } from '@/api/partPriceApi'
 import { useToast } from '@nuxt/ui/runtime/composables/useToast.js'
-import AddPartPopUp from '@/components/AddPartPopUp.vue'
+import { partTypes } from '@/constants/parts'
 type PartsResponse = { data: Part[]; total: number }
 
 // --- source state ---
@@ -21,10 +22,37 @@ const error = ref<string | null>(null)
 const slideOverOpen = ref(false)
 const addSliderOverOpen = ref(false)
 const selectedPart = ref<Part | null>(null)
+const isExporting = ref(false)
+const exportFileName = computed(
+  () => `all-device-parts-${new Date().toISOString().slice(0, 10)}.xlsx`,
+)
 
 function printLabel(part: Part) {
   selectedPart.value = part
   slideOverOpen.value = true
+}
+
+function addNewPart() {
+  addSliderOverOpen.value = true
+}
+
+async function handleExport(): Promise<void> {
+  if (isExporting.value) return
+
+  isExporting.value = true
+  try {
+    const file = await exportParts()
+    const downloadUrl = URL.createObjectURL(file)
+    const link = document.createElement('a')
+    link.href = downloadUrl
+    link.download = exportFileName.value
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(downloadUrl)
+  } finally {
+    isExporting.value = false
+  }
 }
 //
 const toast = useToast()
@@ -49,10 +77,6 @@ function changeQty(p: Part, delta: number) {
 function cancelEdit(p: Part) {
   delete edits.value[p.id]
 }
-function addNewPart() {
-  addSliderOverOpen.value = true
-}
-
 async function confirmQty(p: Part) {
   const newQty = edits.value[p.id]
   if (newQty === undefined) return
@@ -98,14 +122,27 @@ watch(
 
 onBeforeUnmount(() => clearTimeout(debounceTimer))
 
+const partTypeFilter = ref<number | 'all'>('all')
+const partTypeItems = [
+  { label: 'All parts', value: 'all' },
+  ...Object.entries(partTypes).map(([id, label]) => ({ label, value: Number(id) })),
+]
+
+watch(partTypeFilter, () => {
+  page.value = 1
+})
+
 function clearSearch() {
   clearTimeout(debounceTimer)
   search.value = { brand: '', name: '', model: '' }
   appliedSearch.value = { brand: '', name: '', model: '' }
+  partTypeFilter.value = 'all'
   page.value = 1
 }
 
-const hasSearch = computed(() => Object.values(search.value).some((v) => v.trim() !== ''))
+const hasSearch = computed(
+  () => Object.values(search.value).some((v) => v.trim() !== '') || partTypeFilter.value !== 'all',
+)
 // --- derived state ---
 const params = computed(() => ({
   page: page.value,
@@ -113,6 +150,7 @@ const params = computed(() => ({
   brand: appliedSearch.value.brand.trim() || undefined,
   name: appliedSearch.value.name.trim() || undefined,
   model: appliedSearch.value.model.trim() || undefined,
+  partId: partTypeFilter.value === 'all' ? undefined : partTypeFilter.value,
 }))
 
 const totalPages = computed(() => Math.max(1, Math.ceil(total.value / pageSize.value)))
@@ -213,6 +251,14 @@ watch(
       <UInput v-model="search.brand" icon="i-lucide-search" placeholder="Brand" size="sm" />
       <UInput v-model="search.name" icon="i-lucide-search" placeholder="Name" size="sm" />
       <UInput v-model="search.model" icon="i-lucide-search" placeholder="Model number" size="sm" />
+      <UInput v-model="search.model" icon="i-lucide-search" placeholder="Model number" size="sm" />
+      <USelect
+        v-model="partTypeFilter"
+        :items="partTypeItems"
+        size="sm"
+        class="w-48"
+        placeholder="Part type"
+      />
       <UButton
         v-if="hasSearch"
         label="Clear"
@@ -228,6 +274,16 @@ watch(
         variant="ghost"
         size="sm"
         @click="addNewPart"
+      />
+      <UButton
+        icon="i-lucide-file-down"
+        color="neutral"
+        variant="ghost"
+        size="sm"
+        :loading="isExporting"
+        aria-label="Export part list"
+        title="Export part list"
+        @click="handleExport"
       />
     </div>
 

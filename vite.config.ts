@@ -13,6 +13,12 @@ export default defineConfig({
     vueJsx(),
     nuxt({
       colorMode: false,
+      ui: {
+        colors: {
+          primary: 'blue',
+          neutral: 'slate',
+        },
+      },
     }),
     tailwindcss(),
     VitePWA({
