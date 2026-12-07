@@ -112,9 +112,9 @@ const createCustomerValidationMessages = computed(() => {
   if (form.serviceCharge < 0) messages.push('Service charge cannot be negative.')
   if (
     form.jobNumber !== '' &&
-    (!Number.isInteger(Number(form.jobNumber)) || Number(form.jobNumber) < 14352)
+    (!Number.isInteger(Number(form.jobNumber)) || Number(form.jobNumber) < 1)
   ) {
-    messages.push('Job number must be a whole number of 14352 or higher.')
+    messages.push('Job number must be a positive whole number.')
   }
   if (form.paymentHistories.some((payment) => Number(payment.deposit) < 0)) {
     messages.push('Payment deposits cannot be negative.')
@@ -656,7 +656,7 @@ async function createCustomer() {
                 <UInput
                   v-model="form.jobNumber"
                   type="number"
-                  min="14352"
+                  min="1"
                   step="1"
                   class="w-full"
                 />
