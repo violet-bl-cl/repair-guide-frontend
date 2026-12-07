@@ -127,6 +127,8 @@ const createdDate = (record: GeneralCustomer) =>
               <dd class="text-right">{{ formatDate(customer.customer.pickedDates) }}</dd>
               <dt class="text-muted">Picked up</dt>
               <dd class="text-right">{{ customer.customer.pickedUp ? 'Yes' : 'No' }}</dd>
+              <dt class="text-muted">Warranty active</dt>
+              <dd class="text-right">{{ formatBoolean(customer.customer.warrentyActive) }}</dd>
               <dt class="text-muted">Warranty</dt>
               <dd class="text-right">{{ warrantyLabel(customer) }}</dd>
             </dl>

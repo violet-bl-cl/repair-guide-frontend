@@ -217,16 +217,26 @@ function warrantyLabel(record: GeneralCustomer) {
   const endDate = warrantyEndDate(record)
   if (!endDate) return 'Pickup date unavailable'
 
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const warrantyEnd = new Date(endDate)
-  warrantyEnd.setHours(0, 0, 0, 0)
-  const date = new Intl.DateTimeFormat('en-NZ', {
+  return new Intl.DateTimeFormat('en-NZ', {
     day: '2-digit',
-    month: 'short',
+    month: '2-digit',
     year: 'numeric',
   }).format(endDate)
-  return `${warrantyEnd >= today ? 'Until' : 'Ended'} ${date}`
+}
+
+function warrantyIsActive(record: GeneralCustomer) {
+  if (!record.customer.warrentyActive) return false
+  const endDate = warrantyEndDate(record)
+  if (!endDate) return false
+
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  endDate.setHours(0, 0, 0, 0)
+  return endDate >= today
+}
+
+function isFullyPaid(record: GeneralCustomer) {
+  return record.isFullyPaid ?? record.customer.isFullyPaid ?? false
 }
 
 function openCustomerEditor(record: GeneralCustomer) {
@@ -463,9 +473,7 @@ async function createCustomer() {
                 <th class="px-3 py-2">Device</th>
                 <th class="px-3 py-2">Brand</th>
                 <th class="px-3 py-2">Issues</th>
-                <th class="px-3 py-2">Payments</th>
-                <th class="px-3 py-2">Contacts</th>
-                <th class="px-3 py-2">Customer details</th>
+                <th class="px-3 py-2">Paid</th>
                 <th class="px-3 py-2">Actions</th>
               </tr>
             </thead>
@@ -486,10 +494,18 @@ async function createCustomer() {
                   <td class="px-3 py-3 font-medium">{{ record.customer.customerName }}</td>
                   <td class="px-3 py-3">{{ record.customer.phoneNumber }}</td>
                   <td class="px-3 py-3 tabular-nums">{{ formatMoney(record.serviceCharge) }}</td>
-                  <td class="px-3 py-3 text-xs">{{ warrantyLabel(record) }}</td>
-                  <td class="px-3 py-3">
-                    <div>{{ record.customer.deviceType }}</div>
-                    <div class="text-xs text-muted">{{ record.customer.deviceModel }}</div>
+                  <td class="px-3 py-3 text-xs">
+                    <span class="inline-flex items-center gap-1.5">
+                      <UIcon
+                        :name="warrantyIsActive(record) ? 'i-lucide-check' : 'i-lucide-x'"
+                        class="size-4 shrink-0"
+                        :class="warrantyIsActive(record) ? 'text-green-500' : 'text-red-500'"
+                      />
+                      <span>{{ warrantyLabel(record) }}</span>
+                    </span>
+                  </td>
+                  <td class="px-3 py-3 whitespace-nowrap">
+                    {{ record.customer.deviceType }} | {{ record.customer.deviceModel }}
                   </td>
                   <td class="px-3 py-3">{{ record.customer.brand }}</td>
                   <td class="max-w-64 px-3 py-3">
@@ -498,30 +514,22 @@ async function createCustomer() {
                     </span>
                   </td>
                   <td class="px-3 py-3">
-                    <div>{{ record.customer.paymentHistories?.length ?? 0 }} payment(s)</div>
-                    <div class="text-xs text-muted">
-                      {{
-                        formatMoney(
-                          record.customer.paymentHistories?.reduce(
-                            (sum, item) => sum + Number(item.deposit || 0),
-                            0,
-                          ),
-                        )
-                      }}
-                    </div>
-                  </td>
-                  <td class="px-3 py-3">{{ record.contactHistories?.length ?? 0 }} contact(s)</td>
-                  <td class="px-3 py-3">
-                    <UButton
-                      icon="i-lucide-user-round"
-                      label="View details"
-                      color="neutral"
-                      variant="outline"
-                      @click="openCustomerDetails(record)"
+                    <UIcon
+                      :name="isFullyPaid(record) ? 'i-lucide-check' : 'i-lucide-x'"
+                      class="size-4"
+                      :class="isFullyPaid(record) ? 'text-green-500' : 'text-red-500'"
+                      :aria-label="isFullyPaid(record) ? 'Fully paid' : 'Not fully paid'"
                     />
                   </td>
+
                   <td class="px-3 py-3">
                     <div class="flex items-center gap-1">
+                      <UButton
+                        icon="i-lucide-user-round"
+                        color="neutral"
+                        variant="outline"
+                        @click="openCustomerDetails(record)"
+                      />
                       <UButton
                         icon="i-lucide-pencil"
                         color="neutral"
@@ -543,7 +551,7 @@ async function createCustomer() {
                 </tr>
               </template>
               <tr v-if="!loading && customers.length === 0">
-                <td colspan="13" class="px-3 py-10 text-center text-muted">No customers found.</td>
+                <td colspan="11" class="px-3 py-10 text-center text-muted">No customers found.</td>
               </tr>
             </tbody>
           </table>

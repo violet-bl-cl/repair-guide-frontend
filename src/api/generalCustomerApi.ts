@@ -37,6 +37,7 @@ export type GeneralCustomer = {
     createdTime?: string
     pickedDates?: string
     pickedUp?: boolean
+    warrentyActive?: boolean
     completed?: boolean
     isFullyPaid?: boolean
     remainingPayment?: number

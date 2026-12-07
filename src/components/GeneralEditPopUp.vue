@@ -37,6 +37,7 @@ const form = reactive({
   issues: '',
   pickedDates: '',
   pickedUp: false,
+  warrentyActive: false,
   serviceCharge: 0,
   paymentHistories: [] as (PaymentHistory & { payedDate: string })[],
   contactHistories: [] as (ContactHistory & { contactDate: string })[],
@@ -66,6 +67,7 @@ function loadCustomer(customer: GeneralCustomer) {
   form.issues = String(details?.issues ?? '')
   form.pickedDates = toLocalDateTime(details?.pickedDates)
   form.pickedUp = details?.pickedUp ?? false
+  form.warrentyActive = details?.warrentyActive ?? false
   form.serviceCharge = Number(customer.serviceCharge) || 0
   form.paymentHistories = payments.map((payment) => ({
     deposit: Number(payment.deposit) || 0,
@@ -117,6 +119,7 @@ async function saveChanges() {
         issues: form.issues.trim(),
         ...(form.pickedDates ? { pickedDates: toIsoDateTime(form.pickedDates) } : {}),
         pickedUp: form.pickedUp,
+        warrentyActive: form.warrentyActive,
         paymentHistories: form.paymentHistories.map((payment) => ({
           deposit: Number(payment.deposit),
           ...(payment.payedDate ? { payedDate: toIsoDateTime(payment.payedDate) } : {}),
@@ -221,6 +224,11 @@ async function saveChanges() {
               <UInput v-model="form.pickedDates" type="datetime-local" class="w-full" />
             </UFormField>
             <UCheckbox v-model="form.pickedUp" label="Picked up" class="self-end pb-2" />
+            <UCheckbox
+              v-model="form.warrentyActive"
+              label="Warranty active"
+              class="self-end pb-2"
+            />
           </div>
         </section>
 
