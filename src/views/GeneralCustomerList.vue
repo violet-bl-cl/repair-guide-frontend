@@ -25,6 +25,7 @@ import {
   generalCustomerBrands,
   generalCustomerDeviceTypes,
 } from '@/constants/generalCustomer'
+import { formatPhoneNumber } from '@/utils/phoneNumber'
 import axios from 'axios'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useToast } from '@nuxt/ui/runtime/composables/useToast.js'
@@ -100,6 +101,29 @@ const deviceTypeOptions = generalCustomerDeviceTypes
 const issueTags = commonGeneralCustomerIssues
 const rangeStart = computed(() => (total.value ? (page.value - 1) * pageSize.value + 1 : 0))
 const rangeEnd = computed(() => Math.min(page.value * pageSize.value, total.value))
+const createCustomerValidationMessages = computed(() => {
+  const messages: string[] = []
+  if (!form.customerName.trim()) messages.push('Enter a customer name.')
+  if (!form.phoneNumber.trim()) messages.push('Enter a phone number.')
+  if (!form.deviceType.trim()) messages.push('Select a device type.')
+  if (!form.deviceModel.trim()) messages.push('Enter a device model.')
+  if (!form.brand.trim()) messages.push('Select a brand.')
+  if (!form.issues.trim()) messages.push('Enter the repair issues.')
+  if (form.serviceCharge < 0) messages.push('Service charge cannot be negative.')
+  if (
+    form.jobNumber !== '' &&
+    (!Number.isInteger(Number(form.jobNumber)) || Number(form.jobNumber) < 14352)
+  ) {
+    messages.push('Job number must be a whole number of 14352 or higher.')
+  }
+  if (form.paymentHistories.some((payment) => Number(payment.deposit) < 0)) {
+    messages.push('Payment deposits cannot be negative.')
+  }
+  if (form.contactHistories.some((contact) => !contact.notes.trim())) {
+    messages.push('Enter notes for each contact history.')
+  }
+  return messages
+})
 
 const newPayment = (): PaymentHistory & { payedDate: string } => ({ deposit: 0, payedDate: '' })
 const newContact = (): ContactHistory & { contactDate: string } => ({ notes: '', contactDate: '' })
@@ -311,6 +335,10 @@ function resetForm() {
   form.serviceCharge = 0
   form.paymentHistories = []
   form.contactHistories = []
+}
+
+function updatePhoneNumber(value: string | number) {
+  form.phoneNumber = formatPhoneNumber(String(value))
 }
 
 function applyFilters() {
@@ -635,7 +663,13 @@ async function createCustomer() {
               </UFormField>
             </div>
             <UFormField label="Phone number" required>
-              <UInput v-model="form.phoneNumber" required class="w-full" />
+              <UInput
+                :model-value="form.phoneNumber"
+                type="tel"
+                required
+                class="w-full"
+                @update:model-value="updatePhoneNumber"
+              />
             </UFormField>
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <UFormField label="Device type" required>
@@ -787,24 +821,18 @@ async function createCustomer() {
             :disabled="creating"
             @click="addOpen = false"
           />
+          <p
+            v-if="createCustomerValidationMessages.length"
+            class="mr-auto self-center text-xs text-red-600"
+            role="status"
+          >
+            {{ createCustomerValidationMessages.join(' ') }}
+          </p>
           <UButton
             label="Create customer"
             icon="i-lucide-user-round-plus"
             :loading="creating"
-            :disabled="
-              creating ||
-              !form.customerName.trim() ||
-              !form.phoneNumber.trim() ||
-              !form.deviceType.trim() ||
-              !form.deviceModel.trim() ||
-              !form.brand.trim() ||
-              !form.issues.trim() ||
-              form.serviceCharge < 0 ||
-              (form.jobNumber !== '' &&
-                (!Number.isInteger(Number(form.jobNumber)) || Number(form.jobNumber) < 14352)) ||
-              form.paymentHistories.some((payment) => Number(payment.deposit) < 0) ||
-              form.contactHistories.some((contact) => !contact.notes.trim())
-            "
+            :disabled="creating || createCustomerValidationMessages.length > 0"
             @click="createCustomer"
           />
         </div>

@@ -12,6 +12,7 @@ import {
   generalCustomerBrands,
   generalCustomerDeviceTypes,
 } from '@/constants/generalCustomer'
+import { formatPhoneNumber } from '@/utils/phoneNumber'
 import { useToast } from '@nuxt/ui/runtime/composables/useToast.js'
 
 const props = defineProps<{ customer: GeneralCustomer | null }>()
@@ -52,6 +53,10 @@ function toLocalDateTime(value?: string) {
 
 function toIsoDateTime(value: string) {
   return value ? new Date(value).toISOString() : undefined
+}
+
+function updatePhoneNumber(value: string | number) {
+  form.phoneNumber = formatPhoneNumber(String(value))
 }
 
 function loadCustomer(customer: GeneralCustomer) {
@@ -161,7 +166,13 @@ async function saveChanges() {
             <UInput v-model="form.customerName" required class="w-full" />
           </UFormField>
           <UFormField label="Phone number" required>
-            <UInput v-model="form.phoneNumber" required class="w-full" />
+            <UInput
+              :model-value="form.phoneNumber"
+              type="tel"
+              required
+              class="w-full"
+              @update:model-value="updatePhoneNumber"
+            />
           </UFormField>
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <UFormField label="Device type" required>
