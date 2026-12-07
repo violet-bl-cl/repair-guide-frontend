@@ -17,11 +17,15 @@ export type GeneralCustomerReport = {
 }
 
 export type GeneralCustomer = {
+  _id?: string
   id?: number
   generalId?: number
   jobNumber?: number
   createdDate?: string
   createdTime?: string
+  completed?: boolean
+  isFullyPaid?: boolean
+  remainingPayment?: number
   serviceCharge: number
   customer: {
     customerName: string
@@ -33,6 +37,9 @@ export type GeneralCustomer = {
     createdTime?: string
     pickedDates?: string
     pickedUp?: boolean
+    completed?: boolean
+    isFullyPaid?: boolean
+    remainingPayment?: number
     paymentHistories?: PaymentHistory[]
   }
   contactHistories?: ContactHistory[]

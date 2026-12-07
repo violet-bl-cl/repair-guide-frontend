@@ -19,6 +19,7 @@ import {
   type PaymentHistory,
 } from '@/api/generalCustomerApi'
 import GeneralEditPopUp from '@/components/GeneralEditPopUp.vue'
+import CustomerViewPopUp from '@/components/CustomerViewPopUp.vue'
 import {
   commonGeneralCustomerIssues,
   generalCustomerBrands,
@@ -43,6 +44,7 @@ const appliedPhoneNumber = ref('')
 const loading = ref(false)
 const error = ref('')
 const addOpen = ref(false)
+const viewOpen = ref(false)
 const editOpen = ref(false)
 const selectedCustomer = ref<GeneralCustomer | null>(null)
 const deleteOpen = ref(false)
@@ -181,19 +183,6 @@ onBeforeUnmount(() => {
   reportController?.abort()
 })
 
-function formatDate(value?: string) {
-  if (!value) return '—'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value
-  return new Intl.DateTimeFormat('en-NZ', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(date)
-}
-
 function formatDateOnly(value?: string) {
   if (!value) return '—'
   const date = new Date(value)
@@ -243,6 +232,11 @@ function warrantyLabel(record: GeneralCustomer) {
 function openCustomerEditor(record: GeneralCustomer) {
   selectedCustomer.value = record
   editOpen.value = true
+}
+
+function openCustomerDetails(record: GeneralCustomer) {
+  selectedCustomer.value = record
+  viewOpen.value = true
 }
 
 function requestCustomerDeletion(record: GeneralCustomer) {
@@ -471,7 +465,7 @@ async function createCustomer() {
                 <th class="px-3 py-2">Issues</th>
                 <th class="px-3 py-2">Payments</th>
                 <th class="px-3 py-2">Contacts</th>
-                <th class="px-3 py-2">All properties</th>
+                <th class="px-3 py-2">Customer details</th>
                 <th class="px-3 py-2">Actions</th>
               </tr>
             </thead>
@@ -518,61 +512,13 @@ async function createCustomer() {
                   </td>
                   <td class="px-3 py-3">{{ record.contactHistories?.length ?? 0 }} contact(s)</td>
                   <td class="px-3 py-3">
-                    <details>
-                      <summary class="w-fit cursor-pointer text-primary">View details</summary>
-                      <div
-                        class="mt-3 grid gap-3 whitespace-normal text-xs sm:grid-cols-2 xl:grid-cols-3"
-                      >
-                        <div class="space-y-1">
-                          <h3 class="font-semibold">Record</h3>
-                          <p>General ID: {{ record.generalId ?? record.id ?? '—' }}</p>
-                          <p>Job number: {{ record.jobNumber ?? '—' }}</p>
-                          <p>
-                            Created:
-                            {{
-                              formatDateOnly(
-                                record.createdDate ??
-                                  record.createdTime ??
-                                  record.customer.createdTime,
-                              )
-                            }}
-                          </p>
-                          <p>Service charge: {{ formatMoney(record.serviceCharge) }}</p>
-                        </div>
-                        <div class="space-y-1">
-                          <h3 class="font-semibold">Customer</h3>
-                          <p>Name: {{ record.customer.customerName }}</p>
-                          <p>Phone: {{ record.customer.phoneNumber }}</p>
-                          <p>Device type: {{ record.customer.deviceType }}</p>
-                          <p>Device model: {{ record.customer.deviceModel }}</p>
-                          <p>Brand: {{ record.customer.brand }}</p>
-                          <p>Issues: {{ record.customer.issues || '—' }}</p>
-                          <p>Picked date: {{ formatDate(record.customer.pickedDates) }}</p>
-                          <p>Picked up: {{ record.customer.pickedUp ? 'Yes' : 'No' }}</p>
-                          <p>Warranty: {{ warrantyLabel(record) }}</p>
-                        </div>
-                        <div class="space-y-1">
-                          <h3 class="font-semibold">Payment histories</h3>
-                          <p v-if="!record.customer.paymentHistories?.length">None</p>
-                          <p
-                            v-for="(payment, paymentIndex) in record.customer.paymentHistories"
-                            :key="paymentIndex"
-                          >
-                            {{ formatMoney(payment.deposit) }} · {{ formatDate(payment.payedDate) }}
-                          </p>
-                        </div>
-                        <div class="space-y-1 sm:col-span-2 xl:col-span-3">
-                          <h3 class="font-semibold">Contact histories</h3>
-                          <p v-if="!record.contactHistories?.length">None</p>
-                          <p
-                            v-for="(contact, contactIndex) in record.contactHistories"
-                            :key="contactIndex"
-                          >
-                            {{ formatDate(contact.contactDate) }} · {{ contact.notes }}
-                          </p>
-                        </div>
-                      </div>
-                    </details>
+                    <UButton
+                      icon="i-lucide-user-round"
+                      label="View details"
+                      color="neutral"
+                      variant="outline"
+                      @click="openCustomerDetails(record)"
+                    />
                   </td>
                   <td class="px-3 py-3">
                     <div class="flex items-center gap-1">
@@ -819,6 +765,7 @@ async function createCustomer() {
       </template>
     </USlideover>
 
+    <CustomerViewPopUp v-model:open="viewOpen" :customer="selectedCustomer" />
     <GeneralEditPopUp v-model:open="editOpen" :customer="selectedCustomer" @saved="loadCustomers" />
 
     <UModal
