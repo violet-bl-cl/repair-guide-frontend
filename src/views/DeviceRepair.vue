@@ -110,7 +110,7 @@ onBeforeUnmount(() => requestController?.abort())
     </header>
 
     <div class="flex items-center justify-between text-xs text-muted">
-      <h1 class="text-base font-semibold text-highlighted">Device Repair</h1>
+      <!-- <h1 class="text-base font-semibold text-highlighted">Device Repair</h1> -->
       <span>{{ filteredGroups.length }} devices · {{ visiblePartCount }} parts</span>
     </div>
 

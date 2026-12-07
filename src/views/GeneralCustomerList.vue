@@ -244,6 +244,24 @@ function openCustomerEditor(record: GeneralCustomer) {
   editOpen.value = true
 }
 
+async function copyReadyMessage(record: GeneralCustomer) {
+  const hour = new Date().getHours()
+  const greeting = hour < 12 ? 'Good Morning!' : hour < 17 ? 'Good Afternoon!' : 'Good Evening!'
+  const deviceModel = record.customer.deviceModel.trim() || 'device'
+  const message = `${greeting} This is a message from 21st Century. We are notifying you that your device ${deviceModel} is ready to pick up. We are available from 9am to 5pm weekdays. Thank you!`
+
+  try {
+    await navigator.clipboard.writeText(message)
+    toast.add({ title: 'Pickup message copied', color: 'success' })
+  } catch {
+    toast.add({
+      title: 'Could not copy pickup message',
+      description: 'Clipboard access is unavailable in this browser.',
+      color: 'error',
+    })
+  }
+}
+
 function openCustomerDetails(record: GeneralCustomer) {
   selectedCustomer.value = record
   viewOpen.value = true
@@ -369,13 +387,25 @@ async function createCustomer() {
         <h1 class="text-xl font-semibold">General customers</h1>
         <p class="mt-1 text-sm text-muted">{{ total }} customer records</p>
       </div>
-      <UButton
-        icon="i-lucide-user-round-plus"
-        label="Add customer"
-        @click="addOpen = true"
-        color="neutral"
-        variant="outline"
-      />
+      <div class="flex items-center gap-2">
+        <UButton
+          icon="i-lucide-refresh-cw"
+          color="neutral"
+          variant="outline"
+          aria-label="Refresh customers"
+          title="Refresh customers"
+          :loading="loading"
+          :disabled="loading"
+          @click="loadCustomers"
+        />
+        <UButton
+          icon="i-lucide-user-round-plus"
+          label="Add customer"
+          @click="addOpen = true"
+          color="neutral"
+          variant="outline"
+        />
+      </div>
     </header>
 
     <UAlert v-if="error" class="shrink-0" color="error" variant="subtle" :title="error" />
@@ -537,6 +567,14 @@ async function createCustomer() {
                         aria-label="Edit customer"
                         :disabled="record.generalId == null && record.id == null"
                         @click="openCustomerEditor(record)"
+                      />
+                      <UButton
+                        icon="i-lucide-clipboard-copy"
+                        color="neutral"
+                        variant="outline"
+                        aria-label="Copy ready-for-pickup message"
+                        title="Copy ready-for-pickup message"
+                        @click="copyReadyMessage(record)"
                       />
                       <UButton
                         icon="i-lucide-trash-2"

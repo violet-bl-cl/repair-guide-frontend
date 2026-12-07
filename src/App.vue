@@ -15,8 +15,8 @@ const menus = computed(() => [
   { label: 'Repair services', icon: 'i-lucide-wrench', to: '/repair-services' },
   { label: 'Repair prices', icon: 'i-lucide-circle-dollar-sign', to: '/part-repair' },
   { label: 'Customers', icon: 'i-lucide-users-round', to: '/customer-list' },
-  { label: 'SCR Customers', icon: 'i-lucide-users-round', to: '/customer-list' },
-  { label: 'Parts inventory', icon: 'i-lucide-database-search', to: '/part-list' },
+  // { label: 'SCR Customers', icon: 'i-lucide-users-round', to: '/customer-list' },
+  { label: 'Management', icon: 'i-lucide-database-search', to: '/part-list' },
 ])
 
 const utilityMenus = computed(() => [
