@@ -1,4 +1,4 @@
-import { FOOTER_Y, H, MARGIN, TOP, W, layout, type LabelForm } from './labelSetup'
+import { FOOTER_Y, H, LABEL_NAME_SIZE, MARGIN, TOP, W, layout, type LabelForm } from './labelSetup'
 
 const FONT = '"IBM Plex Sans", "Helvetica Neue", Arial, "DejaVu Sans", sans-serif'
 
@@ -49,13 +49,12 @@ export function renderLabel(canvas: HTMLCanvasElement, f: LabelForm): Rendered {
     return ctx.measureText(t).width
   }
 
-  // Vertical plan for a given text size: name on top, then four lines, all above the footer.
+  // Place an unprefixed name above the original labeled lines.
   const plan = (px: number) => {
-    const nameSize = px + 4
-    // const startY = v.name ? TOP + nameSize + 6 : TOP + 6
-    const startY = TOP + 6
+    const nameSize = LABEL_NAME_SIZE
+    const startY = TOP + nameSize + 4
     const pitch = px + 4
-    return { nameSize, startY, pitch, bottom: startY + 3 * pitch + px }
+    return { nameSize, startY, pitch, bottom: startY + (v.lines.length - 1) * pitch + px }
   }
 
   const wanted = Math.min(MAX_TEXT, Math.max(MIN_TEXT, Math.round(Number(f.textSize) || 18)))
@@ -73,13 +72,15 @@ export function renderLabel(canvas: HTMLCanvasElement, f: LabelForm): Rendered {
   const p = plan(size)
   ctx.fillStyle = '#000'
 
-  // if (v.name) {
-  //   let nSize = p.nameSize
-  //   while (nSize > MIN_TEXT && wide(v.name, nSize) > v.textMaxW) nSize--
-  //   ctx.font = font(nSize)
-  //   draw(v.name, MARGIN, TOP)
-  //   if (nSize < p.nameSize - 6) warnings.push('The name is long, so it was shrunk to fit.')
-  // }
+  if (v.name) {
+    let nameSize = p.nameSize
+    while (nameSize > MIN_TEXT && wide(v.name, nameSize) > W - 2 * MARGIN) nameSize--
+    ctx.font = font(nameSize)
+    ctx.textAlign = 'center'
+    draw(v.name, W / 2, TOP)
+    ctx.textAlign = 'left'
+    if (nameSize < p.nameSize) warnings.push('The name is long, so it was shrunk to fit.')
+  }
 
   ctx.font = font(size)
   v.lines.forEach((t, i) => draw(t, MARGIN, p.startY + i * p.pitch))

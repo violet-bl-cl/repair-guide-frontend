@@ -7,9 +7,12 @@ export const W = Math.round(50 * MM_TO_DOTS) // 394 dots
 export const H = Math.round(20 * MM_TO_DOTS) // 157 dots
 
 export const MARGIN = 12
-export const TOP = 8
+export const TOP = 5
 export const FOOTER_Y = 136
-const QR_MAX_H = 108 // the QR must stay above the footer
+export const LABEL_NAME_SIZE = 18
+const QR_TOP = TOP + LABEL_NAME_SIZE + 4
+const QR_BOTTOM = FOOTER_Y - 6
+const QR_MAX_H = QR_BOTTOM - QR_TOP
 const QR_MAX_CELL = 10
 const QR_MIN_CELL = 3
 const GAP_TO_QR = 10
@@ -30,7 +33,7 @@ export interface LabelForm {
 
 export interface LabelLayout {
   code: string
-  // name: string;
+  name: string
   lines: string[]
   footer: string
   /** Width available for the text lines, to the left of the QR code. */
@@ -66,20 +69,20 @@ export function layout(f: LabelForm): LabelLayout {
   const qr = QRCode.create(code || ' ', { errorCorrectionLevel: 'M' })
   const modules = qr.modules.size
 
-  // The QR code sits at the right edge, above the footer. Text stays on the left.
+  // Keep the QR below the name header and above the footer.
   const cell = Math.max(QR_MIN_CELL, Math.min(QR_MAX_CELL, Math.floor(QR_MAX_H / modules)))
   const size = modules * cell
   const qrX = W - MARGIN - size
-  const qrY = Math.max(4, Math.round((FOOTER_Y - 6 - size) / 2))
+  const qrY = Math.max(QR_TOP, Math.round((QR_BOTTOM + QR_TOP - size) / 2))
 
   const warnings: string[] = []
   if (cell < 4) {
     warnings.push('The QR code is very small and may not scan. Shorten the code.')
   }
-  // name: clean(f.name),
 
   return {
     code,
+    name: clean(f.name),
     lines,
     footer: clean(f.footer),
     textMaxW: qrX - GAP_TO_QR - MARGIN,
