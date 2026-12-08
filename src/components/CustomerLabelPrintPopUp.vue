@@ -13,6 +13,8 @@ const supported = typeof navigator !== 'undefined' && 'bluetooth' in navigator
 const logoUrl = `${import.meta.env.BASE_URL}centuryBlack.png`
 const form = reactive<CustomerLabelForm>({
   jobNumber: '',
+  customerName: '',
+  phoneNumber: '',
   model: '',
   issues: '',
   createdDate: '',
@@ -46,6 +48,8 @@ function formatCreatedDate(customer: GeneralCustomer) {
 
 function fillForm(customer: GeneralCustomer | null) {
   form.jobNumber = String(customer?.jobNumber ?? '—')
+  form.customerName = String(customer?.customer.customerName ?? '—')
+  form.phoneNumber = String(customer?.customer.phoneNumber ?? '—')
   form.model = String(customer?.customer.deviceModel ?? '')
   form.issues = String(customer?.customer.issues ?? '')
   form.createdDate = customer ? formatCreatedDate(customer) : ''

@@ -6,6 +6,8 @@ export const CUSTOMER_LABEL_MARGIN = 10
 
 export interface CustomerLabelForm {
   jobNumber: string
+  customerName: string
+  phoneNumber: string
   model: string
   issues: string
   createdDate: string

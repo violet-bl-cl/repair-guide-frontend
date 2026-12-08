@@ -86,69 +86,59 @@ export function renderCustomerLabel(
   ctx.textAlign = 'left'
   ctx.fillRect(CUSTOMER_LABEL_MARGIN, 58, CUSTOMER_LABEL_W - 2 * CUSTOMER_LABEL_MARGIN, 1)
 
-  const fields = [
-    ['JobNumber', form.jobNumber],
-    ['Model', form.model],
-    ['Issues', form.issues],
-    ['Date', form.createdDate],
-  ]
-  const startY = 62
-  const availableHeight = CUSTOMER_LABEL_H - CUSTOMER_LABEL_MARGIN - startY
+  const leftX = CUSTOMER_LABEL_MARGIN
+  const rightX = 208
+  const leftWidth = rightX - leftX - 8
+  const rightWidth = rightEdge - rightX
+  const truncatedFields: string[] = []
+  ctx.fillRect(rightX - 8, 62, 1, CUSTOMER_LABEL_H - 62 - CUSTOMER_LABEL_MARGIN)
 
-  let chosenFontSize = 17
-  let chosenLayout: Array<{ label: string; valueLines: string[]; y: number; lineHeight: number }> =
-    []
-  let chosenWarnings: string[] = []
-
-  for (let fontSize = 17; fontSize >= 10; fontSize--) {
-    const lineHeight = fontSize + 3
-    let y = startY
-    const layout: typeof chosenLayout = []
-    const truncatedFields: string[] = []
-    ctx.font = `${fontSize}px ${FONT}`
-
-    for (const [labelText, value] of fields) {
-      const label = `${labelText}:`
-      ctx.font = `bold ${fontSize}px ${FONT}`
-      const labelWidth = ctx.measureText(label).width + 3
-      ctx.font = `${fontSize}px ${FONT}`
-      const firstLineWidth = rightEdge - CUSTOMER_LABEL_MARGIN - labelWidth
-      const wrapped = wrapText(ctx, value, firstLineWidth, 2)
-      layout.push({ label, valueLines: wrapped.lines, y, lineHeight })
-      if (wrapped.truncated) truncatedFields.push(labelText)
-      y += wrapped.lines.length * lineHeight + 1
-    }
-
-    if (y - startY <= availableHeight || fontSize === 10) {
-      chosenFontSize = fontSize
-      chosenLayout = layout
-      chosenWarnings = truncatedFields
-      if (fontSize < 17)
-        warnings.push(`Customer label text was reduced to ${fontSize} dots to fit.`)
-      break
-    }
+  function drawField(
+    label: string,
+    value: string,
+    x: number,
+    y: number,
+    width: number,
+    valueFontSize: number,
+    maxLines = 1,
+  ) {
+    ctx.font = `bold 10px ${FONT}`
+    ctx.fillText(`${label}:`, x, y)
+    ctx.font = `bold ${valueFontSize}px ${FONT}`
+    const wrapped = wrapText(ctx, value, width, maxLines)
+    wrapped.lines.forEach((line, index) => ctx.fillText(line, x, y + 11 + index * (valueFontSize + 2)))
+    if (wrapped.truncated) truncatedFields.push(label)
   }
 
-  ctx.font = `${chosenFontSize}px ${FONT}`
-  for (const field of chosenLayout) {
-    ctx.font = `bold ${chosenFontSize}px ${FONT}`
-    ctx.fillText(field.label, CUSTOMER_LABEL_MARGIN, field.y)
-    const labelWidth = ctx.measureText(field.label).width + 3
-    ctx.font = `${chosenFontSize}px ${FONT}`
-    const firstLineWidth = rightEdge - CUSTOMER_LABEL_MARGIN - labelWidth
-    field.valueLines.forEach((line, index) => {
-      const x = index === 0 ? CUSTOMER_LABEL_MARGIN + labelWidth : CUSTOMER_LABEL_MARGIN + 18
-      ctx.fillText(
-        line,
-        x,
-        field.y + index * field.lineHeight,
-        index === 0 ? firstLineWidth : undefined,
-      )
-    })
+  function drawInlineField(label: string, value: string, x: number, y: number, width: number) {
+    ctx.font = `bold 10px ${FONT}`
+    const labelText = `${label}: `
+    const labelWidth = ctx.measureText(labelText).width
+    const valueWidth = width - labelWidth
+    ctx.fillText(labelText, x, y)
+
+    ctx.font = `10px ${FONT}`
+    const fullValue = clean(value)
+    let displayValue = fullValue
+    while (displayValue.length > 1 && ctx.measureText(displayValue).width > valueWidth) {
+      displayValue = `${displayValue.slice(0, -2)}…`
+    }
+    if (displayValue !== fullValue) truncatedFields.push(label)
+    ctx.fillText(displayValue, x + labelWidth, y)
   }
 
-  if (chosenWarnings.length) {
-    warnings.push(`Some text was shortened to fit: ${[...new Set(chosenWarnings)].join(', ')}.`)
+  // The job number and customer contact details are intentionally larger and bold.
+  drawField('Job Number', form.jobNumber, leftX, 62, leftWidth, 17)
+  drawInlineField('Model', form.model, leftX, 98, leftWidth)
+  drawInlineField('Issues', form.issues, leftX, 115, leftWidth)
+  drawInlineField('Date', form.createdDate, leftX, 132, leftWidth)
+
+  // Keep customer details in a dedicated right-hand column for quick identification.
+  drawField('Customer Name', form.customerName, rightX, 62, rightWidth, 15, 2)
+  drawField('Customer Phone', form.phoneNumber, rightX, 112, rightWidth, 15)
+
+  if (truncatedFields.length) {
+    warnings.push(`Some text was shortened to fit: ${[...new Set(truncatedFields)].join(', ')}.`)
   }
 
   const image = ctx.getImageData(0, 0, CUSTOMER_LABEL_W, CUSTOMER_LABEL_H)
