@@ -54,7 +54,18 @@ const columns: TableColumn<Part>[] = [
   <div class="flex h-full min-h-0 flex-col">
     <div class="flex shrink-0 items-center justify-between border-b border-default px-2 py-1">
       <span class="text-xs font-semibold">Low Stock</span>
-      <span class="text-xs text-muted">{{ total }} items</span>
+      <div class="flex items-center gap-2">
+        <span class="text-xs text-muted">{{ total }} items</span>
+        <UButton
+          icon="i-lucide-refresh-cw"
+          color="neutral"
+          variant="ghost"
+          size="xs"
+          aria-label="Refresh low stock parts"
+          :loading="isLoading"
+          @click="fetchLowStock"
+        />
+      </div>
     </div>
 
     <p v-if="error" class="shrink-0 px-2 py-1 text-xs text-red-500">{{ error }}</p>

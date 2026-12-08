@@ -181,7 +181,7 @@ onBeforeUnmount(() => recentPartsController?.abort())
           color="neutral"
           variant="ghost"
           size="sm"
-          aria-label="Refresh customer report"
+          aria-label="Refresh screen reports"
           :loading="loading"
           @click="loadQuantities"
         />
@@ -232,7 +232,18 @@ onBeforeUnmount(() => recentPartsController?.abort())
     >
       <div class="flex shrink-0 items-center justify-between border-b border-default px-2 py-1">
         <span class="text-xs font-semibold">Latest Modified Time</span>
-        <span class="text-xs text-muted">{{ recentPartsTotal }} items</span>
+        <div class="flex items-center gap-2">
+          <span class="text-xs text-muted">{{ recentPartsTotal }} items</span>
+          <UButton
+            icon="i-lucide-refresh-cw"
+            color="neutral"
+            variant="ghost"
+            size="xs"
+            aria-label="Refresh latest modified parts"
+            :loading="recentPartsLoading"
+            @click="loadRecentParts"
+          />
+        </div>
       </div>
       <div
         v-if="recentPartsLoading"
