@@ -41,11 +41,11 @@ const page = ref(1)
 const pageSize = ref(10)
 const customerNameFilter = ref('')
 const phoneNumberFilter = ref('')
-const deviceTypeFilter = ref('')
+const phoneModelFilter = ref('')
 const jobNumberFilter = ref('')
 const appliedCustomerName = ref('')
 const appliedPhoneNumber = ref('')
-const appliedDeviceType = ref('')
+const appliedPhoneModel = ref('')
 const appliedJobNumber = ref('')
 const loading = ref(false)
 const error = ref('')
@@ -172,8 +172,8 @@ async function loadCustomers() {
         pageSize: pageSize.value,
         customerName: appliedCustomerName.value || undefined,
         phoneNumber: appliedPhoneNumber.value || undefined,
-        deviceType: appliedDeviceType.value || undefined,
-        jobNumber: appliedJobNumber.value ? Number(appliedJobNumber.value) : undefined,
+        phoneModel: appliedPhoneModel.value || undefined,
+        jobNumber: appliedJobNumber.value || undefined,
       },
       current.signal,
     )
@@ -210,7 +210,7 @@ watch(
     pageSize,
     appliedCustomerName,
     appliedPhoneNumber,
-    appliedDeviceType,
+    appliedPhoneModel,
     appliedJobNumber,
   ],
   loadCustomers,
@@ -218,7 +218,7 @@ watch(
 )
 
 let filterDebounceTimer: ReturnType<typeof setTimeout> | undefined
-watch([customerNameFilter, phoneNumberFilter, deviceTypeFilter, jobNumberFilter], () => {
+watch([customerNameFilter, phoneNumberFilter, phoneModelFilter, jobNumberFilter], () => {
   clearTimeout(filterDebounceTimer)
   filterDebounceTimer = setTimeout(applyFilters, 300)
 })
@@ -377,15 +377,15 @@ function updatePhoneNumberFilter(value: string | number) {
 function applyFilters() {
   appliedCustomerName.value = customerNameFilter.value.trim()
   appliedPhoneNumber.value = phoneNumberFilter.value.trim()
-  appliedDeviceType.value = deviceTypeFilter.value
-  appliedJobNumber.value = jobNumberFilter.value.trim()
+  appliedPhoneModel.value = phoneModelFilter.value.trim()
+  appliedJobNumber.value = String(jobNumberFilter.value).trim()
   page.value = 1
 }
 
 function clearFilters() {
   customerNameFilter.value = ''
   phoneNumberFilter.value = ''
-  deviceTypeFilter.value = ''
+  phoneModelFilter.value = ''
   jobNumberFilter.value = ''
   applyFilters()
 }
@@ -487,20 +487,15 @@ async function createCustomer() {
           @update:model-value="updatePhoneNumberFilter"
         />
       </UFormField>
-      <UFormField label="Device type">
-        <USelect
-          v-model="deviceTypeFilter"
-          :items="deviceTypeOptions"
-          placeholder="All device types"
-          class="w-40"
-        />
+      <UFormField label="Phone model">
+        <UInput v-model="phoneModelFilter" placeholder="Search phone model" />
       </UFormField>
       <UFormField label="Job number">
         <UInput
           v-model="jobNumberFilter"
-          type="number"
-          min="1"
-          step="1"
+          type="text"
+          inputmode="numeric"
+          pattern="[0-9]*"
           placeholder="Search job number"
         />
       </UFormField>
