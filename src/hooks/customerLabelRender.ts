@@ -122,11 +122,14 @@ export function renderCustomerLabel(
     valueFontSize: number,
     maxLines = 1,
   ) {
+    if (!ctx) throw new Error('Could not render the customer label preview.')
     ctx.font = `bold 10px ${FONT}`
     ctx.fillText(`${label}:`, x, y)
     ctx.font = `bold ${valueFontSize}px ${FONT}`
     const wrapped = wrapText(ctx, value, width, maxLines)
-    wrapped.lines.forEach((line, index) => ctx.fillText(line, x, y + 11 + index * (valueFontSize + 2)))
+    wrapped.lines.forEach((line, index) =>
+      ctx.fillText(line, x, y + 11 + index * (valueFontSize + 2)),
+    )
     if (wrapped.truncated) truncatedFields.push(label)
   }
 
@@ -138,6 +141,7 @@ export function renderCustomerLabel(
     width: number,
     valueFontSize: number,
   ) {
+    if (!ctx) throw new Error('Could not render the customer label preview.')
     const labelFontSize = Math.max(10, Math.round(valueFontSize * 0.8))
     ctx.font = `bold ${labelFontSize}px ${FONT}`
     const labelText = `${label}: `
