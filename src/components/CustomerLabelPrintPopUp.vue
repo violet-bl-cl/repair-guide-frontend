@@ -15,10 +15,11 @@ const form = reactive<CustomerLabelForm>({
   jobNumber: '',
   customerName: '',
   phoneNumber: '',
+  textSize: 24,
   model: '',
   issues: '',
   createdDate: '',
-  bookNumber: '128',
+  bookNumber: '0',
   copies: 1,
   chunk: 100,
   invert: false,
@@ -211,6 +212,9 @@ onBeforeUnmount(() => printer.disconnect())
 
         <UFormField label="Book number">
           <UInput v-model="form.bookNumber" type="text" autocomplete="off" class="w-full" />
+        </UFormField>
+        <UFormField label="Text size (12–64 px)">
+          <UInputNumber v-model="form.textSize" :min="12" :max="64" :step="1" class="w-32" />
         </UFormField>
       </div>
     </template>

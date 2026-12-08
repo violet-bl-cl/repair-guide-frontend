@@ -93,6 +93,26 @@ export function renderCustomerLabel(
   const truncatedFields: string[] = []
   ctx.fillRect(rightX - 8, 62, 1, CUSTOMER_LABEL_H - 62 - CUSTOMER_LABEL_MARGIN)
 
+  const requestedTextSize = Math.min(64, Math.max(12, Number(form.textSize) || 24))
+  const bodyHeight = CUSTOMER_LABEL_H - 62 - CUSTOMER_LABEL_MARGIN
+  const fieldGap = 7
+  const columnGap = 7
+  let textSize = requestedTextSize
+  let compactTextSize = Math.max(10, Math.round(textSize * 0.55))
+
+  // Keep the selected size where possible, then step it down so all fields fit.
+  while (
+    textSize > 12 &&
+    ((textSize + 11) * 2 + columnGap > bodyHeight ||
+      11 + textSize + fieldGap + (compactTextSize + fieldGap) * 3 > bodyHeight)
+  ) {
+    textSize -= 1
+    compactTextSize = Math.max(10, Math.round(textSize * 0.55))
+  }
+  if (textSize < requestedTextSize) {
+    warnings.push(`Text size was reduced to ${textSize}px to fit the label.`)
+  }
+
   function drawField(
     label: string,
     value: string,
@@ -110,14 +130,22 @@ export function renderCustomerLabel(
     if (wrapped.truncated) truncatedFields.push(label)
   }
 
-  function drawInlineField(label: string, value: string, x: number, y: number, width: number) {
-    ctx.font = `bold 10px ${FONT}`
+  function drawInlineField(
+    label: string,
+    value: string,
+    x: number,
+    y: number,
+    width: number,
+    valueFontSize: number,
+  ) {
+    const labelFontSize = Math.max(10, Math.round(valueFontSize * 0.8))
+    ctx.font = `bold ${labelFontSize}px ${FONT}`
     const labelText = `${label}: `
     const labelWidth = ctx.measureText(labelText).width
     const valueWidth = width - labelWidth
     ctx.fillText(labelText, x, y)
 
-    ctx.font = `10px ${FONT}`
+    ctx.font = `${valueFontSize}px ${FONT}`
     const fullValue = clean(value)
     let displayValue = fullValue
     while (displayValue.length > 1 && ctx.measureText(displayValue).width > valueWidth) {
@@ -128,14 +156,36 @@ export function renderCustomerLabel(
   }
 
   // The job number and customer contact details are intentionally larger and bold.
-  drawField('Job Number', form.jobNumber, leftX, 62, leftWidth, 17)
-  drawInlineField('Model', form.model, leftX, 98, leftWidth)
-  drawInlineField('Issues', form.issues, leftX, 115, leftWidth)
-  drawInlineField('Date', form.createdDate, leftX, 132, leftWidth)
+  drawField('Job Number', form.jobNumber, leftX, 62, leftWidth, textSize)
+  const compactStartY = 62 + 11 + textSize + fieldGap
+  drawInlineField('Model', form.model, leftX, compactStartY, leftWidth, compactTextSize)
+  drawInlineField(
+    'Issues',
+    form.issues,
+    leftX,
+    compactStartY + compactTextSize + fieldGap,
+    leftWidth,
+    compactTextSize,
+  )
+  drawInlineField(
+    'Date',
+    form.createdDate,
+    leftX,
+    compactStartY + (compactTextSize + fieldGap) * 2,
+    leftWidth,
+    compactTextSize,
+  )
 
   // Keep customer details in a dedicated right-hand column for quick identification.
-  drawField('Customer Name', form.customerName, rightX, 62, rightWidth, 15, 2)
-  drawField('Customer Phone', form.phoneNumber, rightX, 112, rightWidth, 15)
+  drawField('Customer Name', form.customerName, rightX, 62, rightWidth, textSize)
+  drawField(
+    'Customer Phone',
+    form.phoneNumber,
+    rightX,
+    62 + 11 + textSize + columnGap,
+    rightWidth,
+    textSize,
+  )
 
   if (truncatedFields.length) {
     warnings.push(`Some text was shortened to fit: ${[...new Set(truncatedFields)].join(', ')}.`)
