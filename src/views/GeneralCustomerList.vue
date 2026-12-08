@@ -20,6 +20,7 @@ import {
 } from '@/api/generalCustomerApi'
 import GeneralEditPopUp from '@/components/GeneralEditPopUp.vue'
 import CustomerViewPopUp from '@/components/CustomerViewPopUp.vue'
+import CustomerLabelPrintPopUp from '@/components/CustomerLabelPrintPopUp.vue'
 import {
   commonGeneralCustomerIssues,
   generalCustomerBrands,
@@ -51,6 +52,7 @@ const error = ref('')
 const addOpen = ref(false)
 const viewOpen = ref(false)
 const editOpen = ref(false)
+const customerLabelOpen = ref(false)
 const selectedCustomer = ref<GeneralCustomer | null>(null)
 const deleteOpen = ref(false)
 const customerToDelete = ref<GeneralCustomer | null>(null)
@@ -290,6 +292,11 @@ function openCustomerEditor(record: GeneralCustomer) {
   editOpen.value = true
 }
 
+function openCustomerLabel(record: GeneralCustomer) {
+  selectedCustomer.value = record
+  customerLabelOpen.value = true
+}
+
 async function copyReadyMessage(record: GeneralCustomer) {
   const hour = new Date().getHours()
   const greeting = hour < 12 ? 'Good Morning!' : hour < 17 ? 'Good Afternoon!' : 'Good Evening!'
@@ -361,6 +368,10 @@ function resetForm() {
 
 function updatePhoneNumber(value: string | number) {
   form.phoneNumber = formatPhoneNumber(String(value))
+}
+
+function updatePhoneNumberFilter(value: string | number) {
+  phoneNumberFilter.value = formatPhoneNumber(String(value))
 }
 
 function applyFilters() {
@@ -469,7 +480,12 @@ async function createCustomer() {
         <UInput v-model="customerNameFilter" placeholder="Search name" />
       </UFormField>
       <UFormField label="Phone number">
-        <UInput v-model="phoneNumberFilter" placeholder="Search phone" />
+        <UInput
+          :model-value="phoneNumberFilter"
+          type="tel"
+          placeholder="Search phone"
+          @update:model-value="updatePhoneNumberFilter"
+        />
       </UFormField>
       <UFormField label="Device type">
         <USelect
@@ -638,6 +654,14 @@ async function createCustomer() {
                         aria-label="Edit customer"
                         :disabled="record.generalId == null && record.id == null"
                         @click="openCustomerEditor(record)"
+                      />
+                      <UButton
+                        icon="i-lucide-printer"
+                        color="neutral"
+                        variant="outline"
+                        aria-label="Print customer label"
+                        title="Print customer label"
+                        @click="openCustomerLabel(record)"
                       />
                       <UButton
                         icon="i-lucide-clipboard-copy"
@@ -884,6 +908,10 @@ async function createCustomer() {
 
     <CustomerViewPopUp v-model:open="viewOpen" :customer="selectedCustomer" />
     <GeneralEditPopUp v-model:open="editOpen" :customer="selectedCustomer" @saved="loadCustomers" />
+    <CustomerLabelPrintPopUp
+      v-model:open="customerLabelOpen"
+      :customer="selectedCustomer"
+    />
 
     <UModal
       v-model:open="deleteOpen"
