@@ -62,6 +62,8 @@ export async function getGeneralCustomers(
     pageSize: number
     customerName?: string
     phoneNumber?: string
+    deviceType?: string
+    jobNumber?: number
   },
   signal?: AbortSignal,
 ): Promise<PaginatedResponse<GeneralCustomer>> {

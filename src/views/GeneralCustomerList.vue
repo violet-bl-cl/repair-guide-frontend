@@ -40,8 +40,12 @@ const page = ref(1)
 const pageSize = ref(10)
 const customerNameFilter = ref('')
 const phoneNumberFilter = ref('')
+const deviceTypeFilter = ref('')
+const jobNumberFilter = ref('')
 const appliedCustomerName = ref('')
 const appliedPhoneNumber = ref('')
+const appliedDeviceType = ref('')
+const appliedJobNumber = ref('')
 const loading = ref(false)
 const error = ref('')
 const addOpen = ref(false)
@@ -166,6 +170,8 @@ async function loadCustomers() {
         pageSize: pageSize.value,
         customerName: appliedCustomerName.value || undefined,
         phoneNumber: appliedPhoneNumber.value || undefined,
+        deviceType: appliedDeviceType.value || undefined,
+        jobNumber: appliedJobNumber.value ? Number(appliedJobNumber.value) : undefined,
       },
       current.signal,
     )
@@ -196,13 +202,29 @@ async function loadCurrentGeneralReport() {
   }
 }
 
-watch([page, pageSize, appliedCustomerName, appliedPhoneNumber], loadCustomers, {
-  immediate: true,
+watch(
+  [
+    page,
+    pageSize,
+    appliedCustomerName,
+    appliedPhoneNumber,
+    appliedDeviceType,
+    appliedJobNumber,
+  ],
+  loadCustomers,
+  { immediate: true },
+)
+
+let filterDebounceTimer: ReturnType<typeof setTimeout> | undefined
+watch([customerNameFilter, phoneNumberFilter, deviceTypeFilter, jobNumberFilter], () => {
+  clearTimeout(filterDebounceTimer)
+  filterDebounceTimer = setTimeout(applyFilters, 300)
 })
 
 onMounted(loadCurrentGeneralReport)
 
 onBeforeUnmount(() => {
+  clearTimeout(filterDebounceTimer)
   controller?.abort()
   reportController?.abort()
 })
@@ -344,12 +366,16 @@ function updatePhoneNumber(value: string | number) {
 function applyFilters() {
   appliedCustomerName.value = customerNameFilter.value.trim()
   appliedPhoneNumber.value = phoneNumberFilter.value.trim()
+  appliedDeviceType.value = deviceTypeFilter.value
+  appliedJobNumber.value = jobNumberFilter.value.trim()
   page.value = 1
 }
 
 function clearFilters() {
   customerNameFilter.value = ''
   phoneNumberFilter.value = ''
+  deviceTypeFilter.value = ''
+  jobNumberFilter.value = ''
   applyFilters()
 }
 
@@ -444,6 +470,23 @@ async function createCustomer() {
       </UFormField>
       <UFormField label="Phone number">
         <UInput v-model="phoneNumberFilter" placeholder="Search phone" />
+      </UFormField>
+      <UFormField label="Device type">
+        <USelect
+          v-model="deviceTypeFilter"
+          :items="deviceTypeOptions"
+          placeholder="All device types"
+          class="w-40"
+        />
+      </UFormField>
+      <UFormField label="Job number">
+        <UInput
+          v-model="jobNumberFilter"
+          type="number"
+          min="1"
+          step="1"
+          placeholder="Search job number"
+        />
       </UFormField>
       <UButton
         type="submit"
