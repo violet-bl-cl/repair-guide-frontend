@@ -75,7 +75,7 @@ const createdDate = (record: GeneralCustomer) =>
 <template>
   <UModal
     v-model:open="open"
-    :ui="{ content: 'sm:max-w-3xl' }"
+    :ui="{ overlay: 'z-[1000]', content: 'z-[1001] sm:max-w-3xl' }"
     title="Customer details"
     :description="customer?.customer.customerName ?? 'Customer record'"
   >

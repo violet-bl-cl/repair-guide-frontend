@@ -108,7 +108,7 @@ onBeforeUnmount(() => requestController?.abort())
         size="sm"
         class="w-44 shrink-0"
         aria-label="Filter parts by brand"
-        :ui="{ content: 'z-[100]' }"
+        :ui="{ content: 'z-[1100]' }"
       />
     </header>
 

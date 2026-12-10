@@ -8,7 +8,7 @@ import { computed, h, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { updatePartQuantity } from '@/api/partPriceApi'
 import { useToast } from '@nuxt/ui/runtime/composables/useToast.js'
 import { useBrands } from '@/composables/useBrands'
-import { partTypes } from '@/constants/parts'
+import { useCategoryItems } from '@/composables/useCategoryItems'
 type PartsResponse = { data: Part[]; total: number }
 
 // --- source state ---
@@ -58,6 +58,8 @@ async function handleExport(): Promise<void> {
 //
 const toast = useToast()
 const { brands, brandItems, brandNames, loadBrands } = useBrands()
+const { itemIdOptions: partItems, itemNames: partNames, loadItems: loadParts } = useCategoryItems('part')
+loadParts()
 
 // edited quantities, keyed by part id. A row is "modified" only if it has an entry here.
 const edits = ref<Record<string | number, number>>({})
@@ -179,7 +181,7 @@ async function savePartEdit(part: Part) {
     modelId: part.modelId,
     brandId,
     partId: part.partId,
-    partType: part.partType ?? partTypes[part.partId] ?? '',
+    partType: part.partType ?? partNames.value[part.partId] ?? '',
     brand,
     quantity: part.quantity ?? 0,
     retailPrice,
@@ -232,10 +234,10 @@ watch(
 onBeforeUnmount(() => clearTimeout(debounceTimer))
 
 const partTypeFilter = ref<number | 'all'>('all')
-const partTypeItems = [
+const partTypeItems = computed(() => [
   { label: 'All parts', value: 'all' },
-  ...Object.entries(partTypes).map(([id, label]) => ({ label, value: Number(id) })),
-]
+  ...partItems.value,
+])
 
 watch(partTypeFilter, () => {
   page.value = 1
@@ -384,7 +386,7 @@ watch(
         :items="partTypeItems"
         size="sm"
         class="w-48"
-        :ui="{ content: 'z-[100]' }"
+        :ui="{ content: 'z-[1100]' }"
         placeholder="Part type"
       />
       <UButton
@@ -508,7 +510,7 @@ watch(
             :items="brandItems"
             size="xs"
             class="min-w-32"
-            :ui="{ content: 'z-[100]' }"
+            :ui="{ content: 'z-[1100]' }"
             aria-label="Edit brand"
           />
           <span v-else>{{ row.original.brand || '—' }}</span>

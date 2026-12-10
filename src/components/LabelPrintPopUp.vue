@@ -1,8 +1,8 @@
 <template lang="html">
   <USlideover
-    class="z-50"
     v-model:open="open"
     side="right"
+    :ui="{ overlay: 'z-[1000]', content: 'z-[1001]' }"
     title="Print label"
     description="Review the part details before printing."
   >

@@ -12,6 +12,7 @@ import {
   generalCustomerDeviceTypes,
 } from '@/constants/generalCustomer'
 import { useBrands } from '@/composables/useBrands'
+import { useCategoryItems } from '@/composables/useCategoryItems'
 import { formatPhoneNumber } from '@/utils/phoneNumber'
 import { useToast } from '@nuxt/ui/runtime/composables/useToast.js'
 
@@ -20,6 +21,7 @@ const emit = defineEmits<{ saved: [] }>()
 const open = defineModel<boolean>('open', { default: false })
 const toast = useToast()
 const { brands, loadBrands } = useBrands()
+const { items: issueItems, loadItems: loadIssues } = useCategoryItems('issue')
 const saving = ref(false)
 const customerId = computed(() => props.customer?.generalId ?? props.customer?.id)
 const brandOptions = computed(() => [
@@ -28,9 +30,10 @@ const brandOptions = computed(() => [
 const deviceTypeOptions = computed(() => [
   ...new Set([...generalCustomerDeviceTypes, form.deviceType].filter(Boolean)),
 ])
-const issueTags = commonGeneralCustomerIssues
+const issueTags = computed(() => issueItems.value.length ? issueItems.value.map((item) => item.name) : commonGeneralCustomerIssues)
 
 loadBrands()
+loadIssues()
 
 const form = reactive({
   customerName: '',
@@ -158,6 +161,7 @@ async function saveChanges() {
   <USlideover
     v-model:open="open"
     side="right"
+    :ui="{ overlay: 'z-[1000]', content: 'z-[1001]' }"
     title="Edit customer"
     description="Update customer, service, payment, and contact details."
   >
@@ -185,6 +189,7 @@ async function saveChanges() {
                 placeholder="Select device type"
                 required
                 class="w-full"
+                :ui="{ content: 'z-[1100]' }"
               />
             </UFormField>
             <UFormField label="Device model" required>
@@ -197,6 +202,7 @@ async function saveChanges() {
                 placeholder="Select brand"
                 required
                 class="w-full"
+                :ui="{ content: 'z-[1100]' }"
               />
             </UFormField>
             <div class="space-y-1 sm:col-span-2">

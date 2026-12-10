@@ -26,6 +26,7 @@ import {
   generalCustomerDeviceTypes,
 } from '@/constants/generalCustomer'
 import { useBrands } from '@/composables/useBrands'
+import { useCategoryItems } from '@/composables/useCategoryItems'
 import { formatPhoneNumber } from '@/utils/phoneNumber'
 import axios from 'axios'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
@@ -35,6 +36,7 @@ ChartJS.register(ArcElement, Tooltip, Legend)
 
 const toast = useToast()
 const { brands, loadBrands } = useBrands()
+const { itemOptions: issueOptions, loadItems: loadIssues } = useCategoryItems('issue')
 const customers = ref<GeneralCustomer[]>([])
 const reportRows = ref<GeneralCustomerReport[]>([])
 const total = ref(0)
@@ -105,7 +107,9 @@ const pageSizeOptions = [10, 25, 50, 100].map((value) => ({
 }))
 const brandOptions = computed(() => brands.value.map((brand) => brand.name))
 const deviceTypeOptions = generalCustomerDeviceTypes
-const issueTags = commonGeneralCustomerIssues
+const issueTags = computed(() => issueOptions.value.length ? issueOptions.value : commonGeneralCustomerIssues.map((name) => ({ label: name, value: name })))
+type IssueOption = { label: string; value: string }
+const selectedIssue = ref<string | IssueOption>('')
 const rangeStart = computed(() => (total.value ? (page.value - 1) * pageSize.value + 1 : 0))
 const rangeEnd = computed(() => Math.min(page.value * pageSize.value, total.value))
 const createCustomerValidationMessages = computed(() => {
@@ -142,6 +146,13 @@ function appendIssueTag(tag: string) {
     .filter(Boolean)
   if (issues.some((issue) => issue.toLowerCase() === tag.toLowerCase())) return
   form.issues = [...issues, tag].join(', ')
+}
+
+function addSelectedIssue() {
+  const issue = typeof selectedIssue.value === 'string' ? selectedIssue.value : selectedIssue.value.value
+  if (!issue) return
+  appendIssueTag(issue)
+  selectedIssue.value = ''
 }
 
 const form = reactive({
@@ -226,6 +237,7 @@ watch([customerNameFilter, phoneNumberFilter, phoneModelFilter, jobNumberFilter]
 
 onMounted(() => {
   loadBrands()
+  loadIssues()
   loadCurrentGeneralReport()
 })
 
@@ -707,6 +719,7 @@ async function createCustomer() {
       v-model:open="addOpen"
       side="right"
       :dismissible="false"
+      :ui="{ overlay: 'z-[1000]', content: 'z-[1001]' }"
       title="Add customer"
       description="Enter customer, service, payment, and contact details."
     >
@@ -745,6 +758,7 @@ async function createCustomer() {
                   placeholder="Select device type"
                   required
                   class="w-full"
+                  :ui="{ content: 'z-[1100]' }"
                 />
               </UFormField>
               <UFormField label="Device model" required>
@@ -757,21 +771,31 @@ async function createCustomer() {
                   placeholder="Select brand"
                   required
                   class="w-full"
+                  :ui="{ content: 'z-[1100]' }"
                 />
               </UFormField>
               <div class="space-y-1 sm:col-span-2">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <label for="add-customer-issues" class="text-sm font-medium">Issues</label>
-                  <div class="flex flex-wrap gap-1" aria-label="Common issue tags">
+                  <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto" aria-label="Issue selector">
+                    <USelectMenu
+                      v-model="selectedIssue"
+                      :items="issueTags"
+                      value-key="value"
+                      searchable
+                      placeholder="Search issues"
+                      class="w-52"
+                      :ui="{ content: 'z-[1100]' }"
+                    />
                     <UButton
-                      v-for="tag in issueTags"
-                      :key="tag"
-                      :label="tag"
+                      label="Add"
+                      icon="i-lucide-plus"
                       type="button"
-                      size="xs"
+                      size="sm"
                       color="neutral"
                       variant="outline"
-                      @click="appendIssueTag(tag)"
+                      :disabled="!selectedIssue"
+                      @click="addSelectedIssue"
                     />
                   </div>
                 </div>
@@ -915,6 +939,7 @@ async function createCustomer() {
     <UModal
       v-model:open="deleteOpen"
       :dismissible="!deleting"
+      :ui="{ overlay: 'z-[1100]', content: 'z-[1101]' }"
       title="Confirm deletion"
       description="Are you sure to delete the customer?"
     >

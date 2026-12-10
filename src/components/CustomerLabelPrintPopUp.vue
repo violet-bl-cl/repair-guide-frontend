@@ -144,6 +144,7 @@ onBeforeUnmount(() => printer.disconnect())
   <USlideover
     v-model:open="open"
     side="right"
+    :ui="{ overlay: 'z-[1000]', content: 'z-[1001]' }"
     title="Customer Label"
     description="Connect to the label printer and print this customer's details."
   >

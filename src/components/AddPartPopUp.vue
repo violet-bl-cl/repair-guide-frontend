@@ -1,9 +1,9 @@
 <template lang="html">
   <USlideover
-    class="z-50"
     v-model:open="open"
     side="right"
     modal="false"
+    :ui="{ overlay: 'z-[1000]', content: 'z-[1001]' }"
     title="Print label"
     description="Review the part details before printing."
   >
@@ -26,7 +26,7 @@
             :items="brandItems"
             placeholder="Select brand"
             class="w-56"
-            :ui="{ content: 'z-[100]' }"
+            :ui="{ content: 'z-[1100]' }"
           />
         </div>
 
@@ -38,7 +38,7 @@
             value-key="value"
             placeholder="Select part"
             class="w-56"
-            :ui="{ content: 'z-[100]' }"
+            :ui="{ content: 'z-[1100]' }"
           />
         </div>
 
@@ -63,9 +63,9 @@
 
 <script setup lang="ts">
 import type { LabelForm } from '@/hooks/labelSetup'
-import { partTypes } from '@/constants/parts'
 import { findOrCreatePart } from '@/api/partPriceApi'
 import { useBrands } from '@/composables/useBrands'
+import { useCategoryItems } from '@/composables/useCategoryItems'
 import axios from 'axios'
 import { reactive, ref, watch } from 'vue'
 import { useToast } from '@nuxt/ui/runtime/composables/useToast.js'
@@ -74,6 +74,7 @@ const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ created: [] }>()
 const toast = useToast()
 const { brandItems, brandNames, loadBrands } = useBrands()
+const { itemIdOptions: partItems, itemNames: partNames, loadItems: loadParts } = useCategoryItems('part')
 
 const form = reactive<LabelForm>({
   name: '',
@@ -89,11 +90,6 @@ const form = reactive<LabelForm>({
   invert: false,
 })
 
-const toItems = (record: Record<number, string>) =>
-  Object.entries(record).map(([id, label]) => ({ label, value: Number(id) }))
-
-const partItems = toItems(partTypes)
-
 const brandId = ref<number | undefined>()
 const partId = ref<number | undefined>()
 const creating = ref(false)
@@ -102,7 +98,7 @@ watch(brandId, (id) => {
   form.brand = id ? (brandNames.value[id] ?? '') : ''
 })
 watch(partId, (id) => {
-  form.part = id ? (partTypes[id] ?? '') : ''
+  form.part = id ? (partNames.value[id] ?? '') : ''
 })
 
 watch(open, (isOpen) => {
@@ -119,6 +115,7 @@ watch(open, (isOpen) => {
 })
 
 loadBrands()
+loadParts()
 
 async function handleCreate() {
   if (!brandId.value || !partId.value) return

@@ -2,19 +2,31 @@
 import axios from 'axios'
 import { ref, watch } from 'vue'
 import { createBrand, removeBrand } from '@/api/brandApi'
+import { createCategoryItem, removeCategoryItem } from '@/api/categoryItemApi'
 import { useBrands } from '@/composables/useBrands'
+import { useCategoryItems } from '@/composables/useCategoryItems'
 import { useToast } from '@nuxt/ui/runtime/composables/useToast.js'
 
 const open = defineModel<boolean>('open', { default: false })
 const toast = useToast()
 const { brands, brandItems, loadBrands } = useBrands()
+const { items: parts, itemIdOptions: partItems, loadItems: loadParts } = useCategoryItems('part')
+const { items: issues, itemIdOptions: issueItems, loadItems: loadIssues } = useCategoryItems('issue')
 const newBrandName = ref('')
+const newPartName = ref('')
+const newIssueName = ref('')
 const selectedBrandId = ref<number | undefined>()
+const selectedPartId = ref<number | undefined>()
+const selectedIssueId = ref<number | undefined>()
 const saving = ref(false)
 const removing = ref(false)
 
 watch(open, (isOpen) => {
-  if (isOpen) loadBrands(true)
+  if (isOpen) {
+    loadBrands(true)
+    loadParts(true)
+    loadIssues(true)
+  }
 })
 
 async function addBrand() {
@@ -32,6 +44,43 @@ async function addBrand() {
     toast.add({ title: 'Could not add brand', description: String(message), color: 'error' })
   } finally {
     saving.value = false
+  }
+}
+
+async function addCategory(kind: 'part' | 'issue', name: string, clear: () => void) {
+  const value = name.trim()
+  if (!value || saving.value) return
+  saving.value = true
+  try {
+    await createCategoryItem(kind, value)
+    await (kind === 'part' ? loadParts(true) : loadIssues(true))
+    clear()
+    toast.add({ title: `${kind === 'part' ? 'Part' : 'Issue'} added`, color: 'success' })
+  } catch (error) {
+    const message = axios.isAxiosError(error) ? (error.response?.data?.message ?? error.message) : error
+    toast.add({ title: `Could not add ${kind}`, description: String(message), color: 'error' })
+  } finally {
+    saving.value = false
+  }
+}
+
+async function deleteCategory(kind: 'part' | 'issue') {
+  const selectedId = kind === 'part' ? selectedPartId.value : selectedIssueId.value
+  const collection = kind === 'part' ? parts.value : issues.value
+  const item = collection.find((candidate) => candidate.id === selectedId)
+  if (!item || removing.value) return
+  removing.value = true
+  try {
+    await removeCategoryItem(kind, item.name)
+    await (kind === 'part' ? loadParts(true) : loadIssues(true))
+    if (kind === 'part') selectedPartId.value = undefined
+    else selectedIssueId.value = undefined
+    toast.add({ title: `${kind === 'part' ? 'Part' : 'Issue'} removed`, color: 'success' })
+  } catch (error) {
+    const message = axios.isAxiosError(error) ? (error.response?.data?.message ?? error.message) : error
+    toast.add({ title: `Could not remove ${kind}`, description: String(message), color: 'error' })
+  } finally {
+    removing.value = false
   }
 }
 
@@ -55,7 +104,7 @@ async function deleteBrand() {
 </script>
 
 <template>
-  <USlideover v-model:open="open" side="right" title="Brand categories" description="Manage the brands available in customer and part forms.">
+  <USlideover v-model:open="open" side="right" :ui="{ overlay: 'z-[1000]', content: 'z-[1001]' }" title="Category settings" description="Manage brands, parts, and issues available in forms.">
     <template #body>
       <div class="space-y-6">
         <section class="space-y-3">
@@ -66,8 +115,24 @@ async function deleteBrand() {
 
         <section class="space-y-3 border-t border-default pt-5">
           <h2 class="text-sm font-semibold">Remove brand</h2>
-          <USelect v-model="selectedBrandId" :items="brandItems" placeholder="Select a brand to remove" class="w-full" />
+          <USelect v-model="selectedBrandId" :items="brandItems" placeholder="Select a brand to remove" class="w-full" :ui="{ content: 'z-[1100]' }" />
           <UButton label="Remove selected brand" icon="i-lucide-trash-2" color="error" variant="soft" :loading="removing" :disabled="selectedBrandId === undefined || removing" @click="deleteBrand" />
+        </section>
+
+        <section class="space-y-3 border-t border-default pt-5">
+          <h2 class="text-sm font-semibold">Manage parts</h2>
+          <UInput v-model="newPartName" placeholder="Part name" class="w-full" @keyup.enter="addCategory('part', newPartName, () => newPartName = '')" />
+          <UButton label="Add part" icon="i-lucide-plus" :loading="saving" :disabled="!newPartName.trim() || saving" @click="addCategory('part', newPartName, () => newPartName = '')" />
+          <USelect v-model="selectedPartId" :items="partItems" placeholder="Select a part to remove" class="w-full" :ui="{ content: 'z-[1100]' }" />
+          <UButton label="Remove selected part" icon="i-lucide-trash-2" color="error" variant="soft" :loading="removing" :disabled="selectedPartId === undefined || removing" @click="deleteCategory('part')" />
+        </section>
+
+        <section class="space-y-3 border-t border-default pt-5">
+          <h2 class="text-sm font-semibold">Manage issues</h2>
+          <UInput v-model="newIssueName" placeholder="Issue name" class="w-full" @keyup.enter="addCategory('issue', newIssueName, () => newIssueName = '')" />
+          <UButton label="Add issue" icon="i-lucide-plus" :loading="saving" :disabled="!newIssueName.trim() || saving" @click="addCategory('issue', newIssueName, () => newIssueName = '')" />
+          <USelect v-model="selectedIssueId" :items="issueItems" placeholder="Select an issue to remove" class="w-full" :ui="{ content: 'z-[1100]' }" />
+          <UButton label="Remove selected issue" icon="i-lucide-trash-2" color="error" variant="soft" :loading="removing" :disabled="selectedIssueId === undefined || removing" @click="deleteCategory('issue')" />
         </section>
       </div>
     </template>
