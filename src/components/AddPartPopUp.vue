@@ -71,6 +71,7 @@ import { reactive, ref, watch } from 'vue'
 import { useToast } from '@nuxt/ui/runtime/composables/useToast.js'
 
 const open = defineModel<boolean>('open', { default: false })
+const emit = defineEmits<{ created: [] }>()
 const toast = useToast()
 const { brandItems, brandNames, loadBrands } = useBrands()
 
@@ -145,6 +146,7 @@ async function handleCreate() {
       description: `Barcode ${res.barcode}`,
       color: 'success',
     })
+    emit('created')
   } catch (e) {
     // show the server's message, e.g. "This part already exists: 2026-01-030-001"
     const message = axios.isAxiosError(e)

@@ -379,7 +379,6 @@ watch(
       />
       <UInput v-model="search.name" icon="i-lucide-search" placeholder="Name" size="sm" />
       <UInput v-model="search.model" icon="i-lucide-search" placeholder="Model number" size="sm" />
-      <UInput v-model="search.model" icon="i-lucide-search" placeholder="Model number" size="sm" />
       <USelect
         v-model="partTypeFilter"
         :items="partTypeItems"
@@ -646,6 +645,6 @@ watch(
       />
     </div>
   </div>
-  <AddPartPopUp v-model:open="addSliderOverOpen" />
+  <AddPartPopUp v-model:open="addSliderOverOpen" @created="fetchParts" />
   <LabelPrintPopUp v-model:open="slideOverOpen" :current-part="selectedPart" />
 </template>
