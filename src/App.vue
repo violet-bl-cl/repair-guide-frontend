@@ -2,11 +2,13 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuth } from './auth/useAuth'
+import BrandSettingsSlideover from '@/components/BrandSettingsSlideover.vue'
 
 const { isAuthenticated, profile, loadProfile, logout } = useAuth()
 const route = useRoute()
 
 const sidebarOpen = ref(true)
+const brandSettingsOpen = ref(false)
 const localDateTime = ref('')
 let clockInterval: ReturnType<typeof setInterval> | undefined
 
@@ -52,11 +54,10 @@ onBeforeUnmount(() => {
 
 <template>
   <UApp :toaster="{ position: 'top-center' }">
-    <Transition name="page-fade" mode="out-in">
-      <div
-        v-if="isAuthenticated && route.name !== 'login' && route.name !== 'not-found'"
-        class="flex h-dvh w-full overflow-hidden"
-      >
+    <div
+      v-if="isAuthenticated && route.name !== 'login' && route.name !== 'not-found'"
+      class="flex h-dvh w-full overflow-hidden"
+    >
         <USidebar
           v-model:open="sidebarOpen"
           collapsible="icon"
@@ -107,6 +108,16 @@ onBeforeUnmount(() => {
                   orientation="vertical"
                   :ui="{ link: 'p-1.5 overflow-hidden' }"
                 />
+                <UButton
+                  icon="i-lucide-settings-2"
+                  label="Brand categories"
+                  color="neutral"
+                  variant="ghost"
+                  :square="!sidebarOpen"
+                  class="w-full justify-start p-1.5"
+                  :aria-label="sidebarOpen ? undefined : 'Brand categories'"
+                  @click="brandSettingsOpen = true"
+                />
               </div>
 
               <div class="flex min-w-0 items-center gap-2">
@@ -147,45 +158,15 @@ onBeforeUnmount(() => {
             class="min-h-0 flex-1 overflow-auto p-4 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             <div class="grid min-h-full">
-              <RouterView v-slot="{ Component }">
-                <Transition name="view-fade" appear>
-                  <component
-                    :is="Component"
-                    :key="route.path"
-                    class="col-start-1 row-start-1 min-w-0"
-                  />
-                </Transition>
-              </RouterView>
+              <RouterView />
             </div>
           </main>
         </div>
-      </div>
+        <BrandSettingsSlideover v-model:open="brandSettingsOpen" />
+    </div>
 
-      <main v-else class="h-dvh overflow-auto">
-        <RouterView />
-      </main>
-    </Transition>
+    <main v-else class="h-dvh overflow-auto">
+      <RouterView />
+    </main>
   </UApp>
 </template>
-
-<style>
-.page-fade-enter-active,
-.page-fade-leave-active {
-  transition: opacity 250ms ease;
-}
-
-.page-fade-enter-from,
-.page-fade-leave-to {
-  opacity: 0;
-}
-
-.view-fade-enter-active,
-.view-fade-leave-active {
-  transition: opacity 250ms ease;
-}
-
-.view-fade-enter-from,
-.view-fade-leave-to {
-  opacity: 0;
-}
-</style>

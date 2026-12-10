@@ -14,6 +14,7 @@ declare module 'vue' {
   export interface GlobalComponents {
     AddPartPopUp: typeof import('./src/components/AddPartPopUp.vue')['default']
     AppleIcon: typeof import('./src/components/icons/AppleIcon.vue')['default']
+    BrandSettingsSlideover: typeof import('./src/components/BrandSettingsSlideover.vue')['default']
     CenturyIcon: typeof import('./src/components/icons/CenturyIcon.vue')['default']
     CustomerLabelPrintPopUp: typeof import('./src/components/CustomerLabelPrintPopUp.vue')['default']
     CustomerViewPopUp: typeof import('./src/components/CustomerViewPopUp.vue')['default']
@@ -51,6 +52,7 @@ declare module 'vue' {
 declare global {
   const AddPartPopUp: typeof import('./src/components/AddPartPopUp.vue')['default']
   const AppleIcon: typeof import('./src/components/icons/AppleIcon.vue')['default']
+  const BrandSettingsSlideover: typeof import('./src/components/BrandSettingsSlideover.vue')['default']
   const CenturyIcon: typeof import('./src/components/icons/CenturyIcon.vue')['default']
   const CustomerLabelPrintPopUp: typeof import('./src/components/CustomerLabelPrintPopUp.vue')['default']
   const CustomerViewPopUp: typeof import('./src/components/CustomerViewPopUp.vue')['default']

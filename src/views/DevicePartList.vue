@@ -7,7 +7,7 @@ import axios from 'axios'
 import { computed, h, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { updatePartQuantity } from '@/api/partPriceApi'
 import { useToast } from '@nuxt/ui/runtime/composables/useToast.js'
-import { brandNames } from '@/constants/brand'
+import { useBrands } from '@/composables/useBrands'
 import { partTypes } from '@/constants/parts'
 type PartsResponse = { data: Part[]; total: number }
 
@@ -57,6 +57,7 @@ async function handleExport(): Promise<void> {
 }
 //
 const toast = useToast()
+const { brands, brandItems, brandNames, loadBrands } = useBrands()
 
 // edited quantities, keyed by part id. A row is "modified" only if it has an entry here.
 const edits = ref<Record<string | number, number>>({})
@@ -71,10 +72,6 @@ const editForm = ref({
   retailPrice: '',
 })
 const savingPartId = ref<number | null>(null)
-const brandItems = Object.entries(brandNames).map(([id, label]) => ({
-  label,
-  value: Number(id),
-}))
 const keyOf = (p: Part) => `${p.brandId}-${p.modelId}-${p.partId}`
 const formatRetailPrice = (price?: number) =>
   price == null
@@ -160,7 +157,7 @@ function cancelPartEdit() {
 
 async function savePartEdit(part: Part) {
   const brandId = editForm.value.brandId
-  const brand = brandId === undefined ? undefined : brandNames[brandId]
+  const brand = brandId === undefined ? undefined : brandNames.value[brandId]
   const year = editForm.value.year.trim()
   if (!year || !brandId || !brand || savingPartId.value !== null) return
 
@@ -209,10 +206,14 @@ async function savePartEdit(part: Part) {
 }
 
 // --- search state ---
+loadBrands()
 // `search` is bound to the inputs and changes on every keystroke.
 // `appliedSearch` only updates after the user stops typing, and that is what triggers a fetch.
 const search = ref({ brand: '', name: '', model: '' })
 const appliedSearch = ref({ brand: '', name: '', model: '' })
+const brandFilterItems = computed(() =>
+  brands.value.map((brand) => ({ label: brand.name, value: brand.name })),
+)
 
 let debounceTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -369,7 +370,13 @@ watch(
 <template>
   <div class="flex h-[calc(100dvh-5.5rem)] min-h-0 flex-col overflow-hidden p-3">
     <div class="flex flex-wrap items-center gap-2 m-3">
-      <UInput v-model="search.brand" icon="i-lucide-search" placeholder="Brand" size="sm" />
+      <USelect
+        v-model="search.brand"
+        :items="brandFilterItems"
+        placeholder="Brand"
+        size="sm"
+        class="w-40"
+      />
       <UInput v-model="search.name" icon="i-lucide-search" placeholder="Name" size="sm" />
       <UInput v-model="search.model" icon="i-lucide-search" placeholder="Model number" size="sm" />
       <UInput v-model="search.model" icon="i-lucide-search" placeholder="Model number" size="sm" />

@@ -9,9 +9,9 @@ import axios from 'axios'
 import { computed, reactive, ref, watch } from 'vue'
 import {
   commonGeneralCustomerIssues,
-  generalCustomerBrands,
   generalCustomerDeviceTypes,
 } from '@/constants/generalCustomer'
+import { useBrands } from '@/composables/useBrands'
 import { formatPhoneNumber } from '@/utils/phoneNumber'
 import { useToast } from '@nuxt/ui/runtime/composables/useToast.js'
 
@@ -19,15 +19,18 @@ const props = defineProps<{ customer: GeneralCustomer | null }>()
 const emit = defineEmits<{ saved: [] }>()
 const open = defineModel<boolean>('open', { default: false })
 const toast = useToast()
+const { brands, loadBrands } = useBrands()
 const saving = ref(false)
 const customerId = computed(() => props.customer?.generalId ?? props.customer?.id)
 const brandOptions = computed(() => [
-  ...new Set([...generalCustomerBrands, form.brand].filter(Boolean)),
+  ...new Set([...brands.value.map((brand) => brand.name), form.brand].filter(Boolean)),
 ])
 const deviceTypeOptions = computed(() => [
   ...new Set([...generalCustomerDeviceTypes, form.deviceType].filter(Boolean)),
 ])
 const issueTags = commonGeneralCustomerIssues
+
+loadBrands()
 
 const form = reactive({
   customerName: '',

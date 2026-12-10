@@ -1,23 +1,23 @@
 <script setup lang="ts">
 import { getGroupedParts, type GroupedPartGroup } from '@/api/partPriceApi'
-import { brandNames } from '@/constants/brand'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useBrands } from '@/composables/useBrands'
 import AppleIcon from '@/components/icons/AppleIcon.vue'
 import SamsungIcon from '@/components/icons/SamsungIcon.vue'
 import OppoIcon from '@/components/icons/OppoIcon.vue'
 
 const groups = ref<GroupedPartGroup[]>([])
 const selectedBrand = ref('All')
+const { brands, loadBrands } = useBrands()
 const searchQuery = ref('')
 const loading = ref(true)
 const error = ref('')
 let requestController: AbortController | undefined
 
-const brandCategories = ['All', ...Object.values(brandNames)]
-const brandItems = brandCategories.map((brand) => ({
-  label: brand === 'All' ? 'All brands' : brand,
-  value: brand,
-}))
+const brandItems = computed(() => [
+  { label: 'All brands', value: 'All' },
+  ...brands.value.map((brand) => ({ label: brand.name, value: brand.name })),
+])
 const brandIcons = {
   Apple: AppleIcon,
   Samsung: SamsungIcon,
@@ -71,7 +71,10 @@ async function loadGroupedParts() {
   }
 }
 
-onMounted(loadGroupedParts)
+onMounted(() => {
+  loadBrands()
+  loadGroupedParts()
+})
 onBeforeUnmount(() => requestController?.abort())
 </script>
 

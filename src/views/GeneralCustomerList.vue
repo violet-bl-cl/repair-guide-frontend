@@ -23,9 +23,9 @@ import CustomerViewPopUp from '@/components/CustomerViewPopUp.vue'
 import CustomerLabelPrintPopUp from '@/components/CustomerLabelPrintPopUp.vue'
 import {
   commonGeneralCustomerIssues,
-  generalCustomerBrands,
   generalCustomerDeviceTypes,
 } from '@/constants/generalCustomer'
+import { useBrands } from '@/composables/useBrands'
 import { formatPhoneNumber } from '@/utils/phoneNumber'
 import axios from 'axios'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
@@ -34,6 +34,7 @@ import { useToast } from '@nuxt/ui/runtime/composables/useToast.js'
 ChartJS.register(ArcElement, Tooltip, Legend)
 
 const toast = useToast()
+const { brands, loadBrands } = useBrands()
 const customers = ref<GeneralCustomer[]>([])
 const reportRows = ref<GeneralCustomerReport[]>([])
 const total = ref(0)
@@ -102,7 +103,7 @@ const pageSizeOptions = [10, 25, 50, 100].map((value) => ({
   label: `${value} per page`,
   value,
 }))
-const brandOptions = generalCustomerBrands
+const brandOptions = computed(() => brands.value.map((brand) => brand.name))
 const deviceTypeOptions = generalCustomerDeviceTypes
 const issueTags = commonGeneralCustomerIssues
 const rangeStart = computed(() => (total.value ? (page.value - 1) * pageSize.value + 1 : 0))
@@ -223,7 +224,10 @@ watch([customerNameFilter, phoneNumberFilter, phoneModelFilter, jobNumberFilter]
   filterDebounceTimer = setTimeout(applyFilters, 300)
 })
 
-onMounted(loadCurrentGeneralReport)
+onMounted(() => {
+  loadBrands()
+  loadCurrentGeneralReport()
+})
 
 onBeforeUnmount(() => {
   clearTimeout(filterDebounceTimer)

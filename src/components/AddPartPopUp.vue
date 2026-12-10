@@ -64,14 +64,15 @@
 <script setup lang="ts">
 import type { LabelForm } from '@/hooks/labelSetup'
 import { partTypes } from '@/constants/parts'
-import { brandNames } from '@/constants/brand'
 import { findOrCreatePart } from '@/api/partPriceApi'
+import { useBrands } from '@/composables/useBrands'
 import axios from 'axios'
 import { reactive, ref, watch } from 'vue'
 import { useToast } from '@nuxt/ui/runtime/composables/useToast.js'
 
 const open = defineModel<boolean>('open', { default: false })
 const toast = useToast()
+const { brandItems, brandNames, loadBrands } = useBrands()
 
 const form = reactive<LabelForm>({
   name: '',
@@ -90,7 +91,6 @@ const form = reactive<LabelForm>({
 const toItems = (record: Record<number, string>) =>
   Object.entries(record).map(([id, label]) => ({ label, value: Number(id) }))
 
-const brandItems = toItems(brandNames)
 const partItems = toItems(partTypes)
 
 const brandId = ref<number | undefined>()
@@ -98,7 +98,7 @@ const partId = ref<number | undefined>()
 const creating = ref(false)
 
 watch(brandId, (id) => {
-  form.brand = id ? (brandNames[id] ?? '') : ''
+  form.brand = id ? (brandNames.value[id] ?? '') : ''
 })
 watch(partId, (id) => {
   form.part = id ? (partTypes[id] ?? '') : ''
@@ -116,6 +116,8 @@ watch(open, (isOpen) => {
     partId.value = undefined
   }
 })
+
+loadBrands()
 
 async function handleCreate() {
   if (!brandId.value || !partId.value) return

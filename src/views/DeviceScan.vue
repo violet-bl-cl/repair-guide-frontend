@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { createPart, getPartByIdentifiers, updatePartQuantity, type Part } from '@/api/partPriceApi'
 import QRScanner, { type ScannedCode } from '@/components/QRScanner.vue'
-import { brandNames } from '@/constants/brand'
 import { partTypes } from '@/constants/parts'
+import { useBrands } from '@/composables/useBrands'
 import { ref } from 'vue'
+
+const { brandNames, loadBrands } = useBrands()
+loadBrands()
 // user textfields
 const userInputs = ref<{
   part: {
@@ -78,7 +81,7 @@ async function insertPart(): Promise<boolean> {
     const brandId = Number.parseInt(scannedCode.value.brandId)
     const modelId = Number.parseInt(scannedCode.value.modelId)
     const partId = Number.parseInt(scannedCode.value.partId)
-    const brand = brandNames[brandId] ?? `Brand ${brandId}`
+    const brand = brandNames.value[brandId] ?? `Brand ${brandId}`
     const partType = partTypes[partId] ?? `Part ${partId}`
     const model = userInputs.value.part.model.trim()
     const description = userInputs.value.part.description.trim()
