@@ -195,7 +195,8 @@ function openView(record: SalesReportRecord) {
   viewOpen.value = true
 }
 
-function openLabelPrinter(record: SalesReportRecord) {
+function openLabelPrinter(record: SalesReportRecord | null) {
+  if (!record) return
   selectedReport.value = record
   labelOpen.value = true
 }
