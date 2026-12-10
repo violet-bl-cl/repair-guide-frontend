@@ -15,16 +15,23 @@ import { useBrands } from '@/composables/useBrands'
 import { useCategoryItems } from '@/composables/useCategoryItems'
 import { formatPhoneNumber } from '@/utils/phoneNumber'
 import { useToast } from '@nuxt/ui/runtime/composables/useToast.js'
-import { updateRequest } from '@/api/requestApi'
+import { updateRequest, type RequestRecord } from '@/api/requestApi'
 
-const props = defineProps<{ customer: GeneralCustomer | null; resource?: 'general' | 'request' }>()
+const props = defineProps<{
+  customer: (GeneralCustomer | RequestRecord) | null
+  resource?: 'general' | 'request'
+}>()
 const emit = defineEmits<{ saved: [] }>()
 const open = defineModel<boolean>('open', { default: false })
 const toast = useToast()
 const { brands, loadBrands } = useBrands()
 const { items: issueItems, loadItems: loadIssues } = useCategoryItems('issue')
 const saving = ref(false)
-const customerId = computed(() => props.customer?.generalId ?? props.customer?.id)
+const customerId = computed(() =>
+  props.resource === 'request'
+    ? (props.customer as RequestRecord | null)?.requestId ?? props.customer?.generalId ?? props.customer?.id
+    : props.customer?.generalId ?? props.customer?.id,
+)
 const brandOptions = computed(() => [
   ...new Set([...brands.value.map((brand) => brand.name), form.brand].filter(Boolean)),
 ])
