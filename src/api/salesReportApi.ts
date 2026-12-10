@@ -16,11 +16,32 @@ export type SalesReportDetails = {
   total: { amount: string }
 }
 
-export type AddSalesReport = {
-  report: SalesReportDetails
+export type SalesReportData = {
+  reportBy: string
+  createdTime: string
+  efpos: { amount: string }
+  cash: { amount: string }
 }
 
-export type UpdateSalesReport = { report: Partial<SalesReportDetails> }
+export type AddSalesReport = {
+  report: SalesReportData
+}
+
+export type UpdateSalesReport = { report: Partial<SalesReportData> }
+
+export type AverageSalePerWeek = {
+  weekStart: string
+  weekEnd: string
+  totalAmount: string
+  averageSale: string
+  salesCount: number
+}
+
+export type TotalSalesPerYear = {
+  year: number
+  totalAmount: string
+  salesCount: number
+}
 
 export async function getSalesReports(params: {
   page: number
@@ -48,4 +69,14 @@ export async function updateSalesReport(
 
 export async function removeSalesReport(salesId: number): Promise<void> {
   await apiClient.delete(`/sales/${salesId}`)
+}
+
+export async function getAverageSalePerWeek(signal?: AbortSignal): Promise<AverageSalePerWeek[]> {
+  const { data } = await apiClient.get<AverageSalePerWeek[]>('/sales/average-per-week', { signal })
+  return data
+}
+
+export async function getTotalSalesPerYear(signal?: AbortSignal): Promise<TotalSalesPerYear[]> {
+  const { data } = await apiClient.get<TotalSalesPerYear[]>('/sales/total-per-year', { signal })
+  return data
 }

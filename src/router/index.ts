@@ -5,6 +5,7 @@ import DeviceScanner from '../views/DeviceScan.vue'
 import DashBoard from '@/views/DashBoard.vue'
 import RepairServices from '@/views/RepairServices.vue'
 import GeneralCustomerList from '@/views/GeneralCustomerList.vue'
+import RequestCustomerList from '@/views/RequestCustomerList.vue'
 import SalesReport from '@/views/SalesReport.vue'
 import { getToken } from '@/auth/authStorage.ts'
 
@@ -35,6 +36,11 @@ const router = createRouter({
       path: '/customer-list',
       name: 'general-customers',
       component: GeneralCustomerList,
+    },
+    {
+      path: '/request-list',
+      name: 'requests',
+      component: RequestCustomerList,
     },
     {
       path: '/sales-report',

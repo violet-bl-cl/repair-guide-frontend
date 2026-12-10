@@ -17,6 +17,7 @@ const menus = computed(() => [
   { label: 'Repair services', icon: 'i-lucide-wrench', to: '/repair-services' },
   { label: 'Repair prices', icon: 'i-lucide-circle-dollar-sign', to: '/part-repair' },
   { label: 'Customers', icon: 'i-lucide-users-round', to: '/customer-list' },
+  { label: 'Requests', icon: 'i-lucide-clipboard-list', to: '/request-list' },
   { label: 'Sales report', icon: 'i-lucide-chart-no-axes-combined', to: '/sales-report' },
   // { label: 'SCR Customers', icon: 'i-lucide-users-round', to: '/customer-list' },
   { label: 'Management', icon: 'i-lucide-database-search', to: '/part-list' },
@@ -98,8 +99,9 @@ onBeforeUnmount(() => {
             />
             <span
               v-if="sidebarOpen"
-              class="truncate rounded-lg border border-white bg-neutral-800 px-3 py-1.5 font-normal text-white"
+              class="portal-badge relative truncate rounded-md bg-neutral-800 px-3 py-1.5 font-normal text-white"
             >
+              <span class="portal-dot" aria-hidden="true" />
               Web Portal <span class="ml-1 text-[10px] text-neutral-300">v1.0</span>
             </span>
           </RouterLink>
@@ -206,5 +208,42 @@ onBeforeUnmount(() => {
 .fade-leave-to {
   opacity: 0;
   transform: translateY(8px);
+}
+
+.portal-badge {
+  overflow: visible;
+}
+
+.portal-dot {
+  position: absolute;
+  top: -3px;
+  left: -3px;
+  width: 2px;
+  height: 2px;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 0 3px 1px rgba(255, 255, 255, 0.8);
+  pointer-events: none;
+  animation: portal-dot-orbit 4s linear infinite;
+}
+
+@keyframes portal-dot-orbit {
+  0%,
+  100% {
+    top: -3px;
+    left: -3px;
+  }
+  25% {
+    top: -3px;
+    left: calc(100% - 3px);
+  }
+  50% {
+    top: calc(100% - 3px);
+    left: calc(100% - 3px);
+  }
+  75% {
+    top: calc(100% - 3px);
+    left: -3px;
+  }
 }
 </style>

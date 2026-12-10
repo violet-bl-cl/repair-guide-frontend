@@ -99,6 +99,7 @@ const columns: TableColumn<Part>[] = [
       <UPagination
         v-model:page="page"
         size="xs"
+        color="neutral"
         active-color="neutral"
         :items-per-page="pageSize"
         :total="total"

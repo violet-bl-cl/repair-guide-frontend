@@ -28,9 +28,14 @@ const printer = new BlePrinter()
 function formatDate(value?: string) {
   if (!value) return '—'
   const date = new Date(value)
-  return Number.isNaN(date.getTime())
-    ? value
-    : new Intl.DateTimeFormat('en-NZ', { dateStyle: 'short', timeStyle: 'short' }).format(date)
+  if (Number.isNaN(date.getTime())) return value
+  const datePart = new Intl.DateTimeFormat('en-GB', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(date)
+  const day = new Intl.DateTimeFormat('en-GB', { weekday: 'long' }).format(date)
+  return `Date: ${datePart} | Day: ${day}`
 }
 
 function fillForm(report: SalesReport | null) {

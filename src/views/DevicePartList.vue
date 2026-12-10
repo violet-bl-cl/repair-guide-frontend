@@ -641,6 +641,7 @@ watch(
 
       <UPagination
         v-model:page="page"
+        color="neutral"
         active-color="neutral"
         :items-per-page="pageSize"
         :total="total"

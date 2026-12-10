@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  ArcElement,
   BarElement,
   CategoryScale,
   Chart as ChartJS,
@@ -9,7 +10,7 @@ import {
   type ChartOptions,
 } from 'chart.js'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Bar } from 'vue-chartjs'
+import { Bar, Pie } from 'vue-chartjs'
 import type { TableColumn } from '@nuxt/ui'
 import axios from 'axios'
 import {
@@ -18,29 +19,78 @@ import {
   type BrandQuantity,
   type Part,
 } from '@/api/partPriceApi'
+import { useBrands } from '@/composables/useBrands'
 
-ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend)
+ChartJS.register(ArcElement, CategoryScale, LinearScale, BarElement, Tooltip, Legend)
 
-const brands = [
-  { name: 'Apple', color: '#171717' },
-  { name: 'Samsung', color: '#2563eb' },
-  { name: 'Oppo', color: '#16a34a' },
-] as const
+const brandColors = ['#171717', '#2563eb', '#16a34a', '#d97706', '#9333ea', '#0891b2']
+const { brands: availableBrands, loadBrands } = useBrands()
 const screenPartId = 1
 
 const chartRows = ref<BrandQuantity[]>([])
+const selectedBrand = ref('')
 const loading = ref(true)
 const error = ref('')
 const recentParts = ref<Part[]>([])
 const recentPartsTotal = ref(0)
 const recentPartsPage = ref(1)
-const recentPartsPageSize = 10
+const recentPartsPageSize = 25
 const recentPartsLoading = ref(true)
 const recentPartsError = ref('')
 let recentPartsController: AbortController | null = null
 
+const brandDefinitions = computed(() =>
+  availableBrands.value.map((brand, index) => ({
+    name: brand.name,
+    color: brandColors[index % brandColors.length],
+  })),
+)
+const brandSelectItems = computed(() =>
+  brandDefinitions.value.map((brand) => ({
+    label: brand.name,
+    value: brand.name,
+    color: brand.color,
+  })),
+)
+const selectedBrandColor = computed(
+  () => brandDefinitions.value.find((brand) => brand.name === selectedBrand.value)?.color,
+)
+const selectedBrandRows = computed(() =>
+  chartRows.value.filter(
+    (row) => row.brand.trim().toLowerCase() === selectedBrand.value.trim().toLowerCase(),
+  ),
+)
+const modelPieData = computed(() => ({
+  labels: selectedBrandRows.value.map((row) => row.name || 'Unnamed model'),
+  datasets: [
+    {
+      data: selectedBrandRows.value.map((row) => Number(row.quantity) || 0),
+      backgroundColor: ['#2563eb', '#16a34a', '#d97706', '#9333ea', '#0891b2', '#dc2626', '#64748b'],
+      borderColor: '#ffffff',
+      borderWidth: 2,
+    },
+  ],
+}))
+const modelPieOptions: ChartOptions<'pie'> = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: {
+    legend: {
+      position: 'bottom',
+      labels: {
+        font: { size: 9 },
+        boxWidth: 10,
+        boxHeight: 10,
+        padding: 6,
+      },
+    },
+  },
+}
+
 const brandCharts = computed(() =>
-  brands.map((brand) => {
+  brandDefinitions.value
+    .filter((brand) => !selectedBrand.value || brand.name === selectedBrand.value)
+    .map((brand) => {
     const rows = chartRows.value.filter(
       (row) => row.brand.trim().toLowerCase() === brand.name.toLowerCase(),
     )
@@ -62,7 +112,7 @@ const brandCharts = computed(() =>
         ],
       },
     }
-  }),
+    }),
 )
 
 const chartOptions: ChartOptions<'bar'> = {
@@ -125,7 +175,9 @@ async function loadQuantities() {
 
   try {
     const rowsByBrand = await Promise.all(
-      brands.map(({ name }) => getQuantitiesByBrand({ brand: name, partId: screenPartId })),
+      availableBrands.value.map(({ name }) =>
+        getQuantitiesByBrand({ brand: name, partId: screenPartId }),
+      ),
     )
     chartRows.value = rowsByBrand.flat()
   } catch {
@@ -133,6 +185,14 @@ async function loadQuantities() {
   } finally {
     loading.value = false
   }
+}
+
+async function loadDashboard() {
+  await loadBrands()
+  if (!selectedBrand.value && availableBrands.value.length) {
+    selectedBrand.value = availableBrands.value[0].name
+  }
+  await loadQuantities()
 }
 
 async function loadRecentParts() {
@@ -159,7 +219,7 @@ async function loadRecentParts() {
 
 watch(recentPartsPage, loadRecentParts, { immediate: true })
 
-onMounted(loadQuantities)
+onMounted(loadDashboard)
 
 onBeforeUnmount(() => recentPartsController?.abort())
 </script>
@@ -169,7 +229,7 @@ onBeforeUnmount(() => recentPartsController?.abort())
     class="flex min-h-full flex-col items-start gap-3 xl:h-[calc(100dvh-6rem)] xl:min-h-0 xl:flex-row"
   >
     <section
-      class="min-w-0 w-full rounded-md border border-default bg-default p-4 xl:h-full xl:flex xl:min-h-0 xl:flex-[2] xl:flex-col xl:overflow-hidden"
+      class="min-w-0 w-full rounded-md border border-default bg-default p-4 xl:h-full xl:flex xl:min-h-0 xl:w-0 xl:flex-1 xl:flex-col xl:overflow-hidden"
     >
       <div class="mb-4 flex items-center justify-between gap-3">
         <div>
@@ -187,6 +247,32 @@ onBeforeUnmount(() => recentPartsController?.abort())
         />
       </div>
 
+      <div v-if="availableBrands.length" class="mb-4 flex items-center gap-2">
+        <label for="screen-report-brand" class="text-xs font-medium text-muted">Brand</label>
+        <USelect
+          id="screen-report-brand"
+          v-model="selectedBrand"
+          :items="brandSelectItems"
+          value-key="value"
+          class="w-52"
+          aria-label="Select screen report brand"
+        >
+          <template #leading>
+            <span
+              class="size-2.5 rounded-sm"
+              :style="{ backgroundColor: selectedBrandColor }"
+            />
+          </template>
+          <template #item="{ item }">
+            <span
+              class="size-2.5 shrink-0 rounded-sm"
+              :style="{ backgroundColor: item.color }"
+            />
+            <span>{{ item.label }}</span>
+          </template>
+        </USelect>
+      </div>
+
       <div
         v-if="loading"
         class="grid min-h-64 place-items-center text-sm text-muted xl:min-h-0 xl:flex-1"
@@ -199,36 +285,51 @@ onBeforeUnmount(() => recentPartsController?.abort())
       >
         {{ error }}
       </div>
-      <div v-else class="grid min-w-0 grid-cols-1 gap-3 xl:min-h-0 xl:flex-1 xl:grid-rows-3">
-        <section
-          v-for="chart in brandCharts"
-          :key="chart.name"
-          class="min-h-0 min-w-0 rounded-md border border-default p-3 xl:flex xl:flex-col"
-        >
-          <h3 class="mb-2 flex shrink-0 items-center gap-2 text-sm font-semibold">
-            <span class="size-2.5 rounded-sm" :style="{ backgroundColor: chart.color }" />
-            {{ chart.name }}
-          </h3>
-          <div class="overflow-x-auto xl:min-h-0 xl:flex-1">
-            <div
-              class="relative h-64 w-full xl:h-full"
-              :style="{ minWidth: `${Math.max(chart.rows.length * 34, 220)}px` }"
-            >
+      <div v-else class="min-h-0 xl:flex xl:flex-1 xl:flex-col xl:gap-3">
+        <div class="grid min-h-0 min-w-0 grid-cols-1 gap-3 xl:flex-1 xl:grid-rows-1">
+          <section
+            v-for="chart in brandCharts"
+            :key="chart.name"
+            class="min-h-0 min-w-0 rounded-md border border-default p-3 xl:flex xl:flex-1 xl:flex-col"
+          >
+            <h3 class="mb-2 flex shrink-0 items-center gap-2 text-sm font-semibold">
+              <span class="size-2.5 rounded-sm" :style="{ backgroundColor: chart.color }" />
+              {{ chart.name }}
+            </h3>
+            <div class="overflow-x-auto xl:min-h-0 xl:flex-1">
               <div
-                v-if="!chart.rows.length"
-                class="grid h-full place-items-center text-xs text-muted"
+                class="relative h-72 w-full max-w-full xl:h-full"
+                :style="{ minWidth: `${Math.max(chart.rows.length * 40, 240)}px` }"
               >
-                No screen parts found.
+                <div
+                  v-if="!chart.rows.length"
+                  class="grid h-full place-items-center text-xs text-muted"
+                >
+                  No screen parts found.
+                </div>
+                <Bar v-else :data="chart.data" :options="chartOptions" />
               </div>
-              <Bar v-else :data="chart.data" :options="chartOptions" />
             </div>
+          </section>
+        </div>
+
+        <section class="mt-3 flex min-h-0 min-w-0 flex-1 flex-col rounded-md border border-default p-3 xl:mt-0">
+        <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-semibold">{{ selectedBrand }} models</h3>
+            <p class="text-xs text-muted">Quantity split by model for the selected brand.</p>
           </div>
+        </div>
+        <div v-if="selectedBrandRows.length" class="relative min-h-0 h-56 w-full max-w-full flex-1">
+          <Pie :key="selectedBrand" :data="modelPieData" :options="modelPieOptions" />
+        </div>
+        <p v-else class="py-8 text-center text-xs text-muted">No model quantity data available.</p>
         </section>
       </div>
     </section>
 
     <section
-      class="flex h-[min(70vh,560px)] min-h-96 min-w-0 w-full flex-col overflow-hidden rounded-md border border-default bg-default p-3 xl:h-full xl:flex-1"
+      class="flex h-[min(70vh,560px)] min-h-96 min-w-0 w-full flex-col overflow-hidden rounded-md border border-default bg-default p-3 xl:h-full xl:w-0 xl:flex-1"
     >
       <div class="flex shrink-0 items-center justify-between border-b border-default px-2 py-1">
         <span class="text-xs font-semibold">Latest Modified Time</span>
@@ -277,6 +378,7 @@ onBeforeUnmount(() => recentPartsController?.abort())
         <UPagination
           v-model:page="recentPartsPage"
           size="xs"
+          color="neutral"
           active-color="neutral"
           :items-per-page="recentPartsPageSize"
           :total="recentPartsTotal"
@@ -284,7 +386,7 @@ onBeforeUnmount(() => recentPartsController?.abort())
       </div>
     </section>
     <section
-      class="flex h-[min(70vh,560px)] min-h-96 min-w-0 w-full flex-col overflow-hidden rounded-md border border-default bg-default p-3 xl:h-full xl:w-[400px] xl:shrink-0"
+      class="flex h-[min(70vh,560px)] min-h-96 min-w-0 w-full flex-col overflow-hidden rounded-md border border-default bg-default p-3 xl:h-full xl:w-0 xl:flex-1"
     >
       <LowStockView class="min-h-0 flex-1" />
     </section>

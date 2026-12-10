@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { getGroupedParts, type GroupedPartGroup } from '@/api/partPriceApi'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useBrands } from '@/composables/useBrands'
 import AppleIcon from '@/components/icons/AppleIcon.vue'
 import SamsungIcon from '@/components/icons/SamsungIcon.vue'
@@ -12,6 +12,8 @@ const { brands, loadBrands } = useBrands()
 const searchQuery = ref('')
 const loading = ref(true)
 const error = ref('')
+const page = ref(1)
+const pageSize = ref(9)
 let requestController: AbortController | undefined
 
 const brandItems = computed(() => [
@@ -49,6 +51,26 @@ const filteredGroups = computed(() => {
 const visiblePartCount = computed(() =>
   filteredGroups.value.reduce((count, group) => count + group.parts.length, 0),
 )
+const pageSizeItems = [9, 18, 27, 45].map((value) => ({
+  label: `${value} devices per page`,
+  value,
+}))
+const totalPages = computed(() => Math.max(1, Math.ceil(filteredGroups.value.length / pageSize.value)))
+const paginatedGroups = computed(() => {
+  const start = (page.value - 1) * pageSize.value
+  return filteredGroups.value.slice(start, start + pageSize.value)
+})
+const pageStart = computed(() =>
+  filteredGroups.value.length ? (page.value - 1) * pageSize.value + 1 : 0,
+)
+const pageEnd = computed(() => Math.min(page.value * pageSize.value, filteredGroups.value.length))
+
+watch([selectedBrand, searchQuery, pageSize], () => {
+  page.value = 1
+})
+watch(totalPages, (value) => {
+  if (page.value > value) page.value = value
+})
 
 function formatPrice(value: number | null) {
   if (value === null || !Number.isFinite(value)) return 'Price unavailable'
@@ -79,7 +101,7 @@ onBeforeUnmount(() => requestController?.abort())
 </script>
 
 <template>
-  <div class="-mt-4 -mb-4 flex min-h-[calc(100dvh-3.5rem)] flex-col gap-2 p-4">
+  <div class="-mt-4 -mb-4 flex h-[calc(100dvh-6rem)] min-h-0 flex-col gap-2 overflow-hidden p-4">
     <header
       class="sticky top-0 z-10 flex flex-col gap-2 border-b border-default bg-default/95 py-1 backdrop-blur sm:flex-row sm:items-center sm:justify-between"
     >
@@ -117,24 +139,22 @@ onBeforeUnmount(() => requestController?.abort())
       <span>{{ filteredGroups.length }} devices · {{ visiblePartCount }} parts</span>
     </div>
 
-    <div v-if="loading" class="grid min-h-64 place-items-center text-sm text-muted">
+    <div v-if="loading" class="grid min-h-0 flex-1 place-items-center text-sm text-muted">
       <span class="flex items-center gap-2">
         <UIcon name="i-lucide-loader-circle" class="size-5 animate-spin" />
         Loading parts…
       </span>
     </div>
-    <div v-else-if="error" class="grid min-h-64 place-items-center text-sm text-red-600">
+    <div v-else-if="error" class="grid min-h-0 flex-1 place-items-center text-sm text-red-600">
       {{ error }}
     </div>
-    <div
-      v-else-if="!filteredGroups.length"
-      class="grid min-h-64 place-items-center text-sm text-muted"
-    >
+    <div v-else-if="!filteredGroups.length" class="grid min-h-0 flex-1 place-items-center text-sm text-muted">
       No matching devices found.
     </div>
-    <div v-else class="grid grid-cols-1 items-start gap-3 md:grid-cols-2 2xl:grid-cols-3">
+    <div v-else class="min-h-0 flex-1 overflow-y-auto pr-1">
+      <div class="grid grid-cols-1 items-start gap-3 md:grid-cols-2 2xl:grid-cols-3">
       <article
-        v-for="group in filteredGroups"
+        v-for="group in paginatedGroups"
         :key="group.parent.code"
         class="min-w-0 rounded-md border border-default bg-default p-4 shadow-sm"
       >
@@ -191,6 +211,32 @@ onBeforeUnmount(() => requestController?.abort())
           </div>
         </div>
       </article>
+      </div>
     </div>
+
+    <footer
+      v-if="!loading && !error && filteredGroups.length"
+      class="mt-auto flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-default pt-2 text-xs text-muted"
+    >
+      <div class="flex items-center gap-2">
+        <span>{{ pageStart }}–{{ pageEnd }} of {{ filteredGroups.length }}</span>
+        <USelect
+          v-model="pageSize"
+          :items="pageSizeItems"
+          value-key="value"
+          size="sm"
+          class="w-40"
+          aria-label="Devices per page"
+        />
+      </div>
+      <UPagination
+        v-model:page="page"
+        size="sm"
+        color="neutral"
+        active-color="neutral"
+        :items-per-page="pageSize"
+        :total="filteredGroups.length"
+      />
+    </footer>
   </div>
 </template>

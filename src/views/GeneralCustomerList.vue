@@ -11,6 +11,7 @@ import { Pie } from 'vue-chartjs'
 import {
   addGeneralCustomer,
   getCurrentGeneralReport,
+  getCurrentWeeklyGeneralReport,
   getGeneralCustomers,
   removeGeneralCustomer,
   type ContactHistory,
@@ -34,11 +35,13 @@ import { useToast } from '@nuxt/ui/runtime/composables/useToast.js'
 
 ChartJS.register(ArcElement, Tooltip, Legend)
 
+
 const toast = useToast()
 const { brands, loadBrands } = useBrands()
 const { itemOptions: issueOptions, loadItems: loadIssues } = useCategoryItems('issue')
 const customers = ref<GeneralCustomer[]>([])
 const reportRows = ref<GeneralCustomerReport[]>([])
+const reportTab = ref<'monthly' | 'weekly'>('monthly')
 const total = ref(0)
 const page = ref(1)
 const pageSize = ref(10)
@@ -207,7 +210,9 @@ async function loadCurrentGeneralReport() {
   reportError.value = ''
 
   try {
-    reportRows.value = await getCurrentGeneralReport(current.signal)
+    reportRows.value = reportTab.value === 'weekly'
+      ? await getCurrentWeeklyGeneralReport(current.signal)
+      : await getCurrentGeneralReport(current.signal)
   } catch (loadError) {
     if (axios.isCancel(loadError)) return
     reportError.value = 'Could not load general reports.'
@@ -215,6 +220,8 @@ async function loadCurrentGeneralReport() {
     if (reportController === current) reportLoading.value = false
   }
 }
+
+watch(reportTab, loadCurrentGeneralReport)
 
 watch(
   [
@@ -537,8 +544,30 @@ async function createCustomer() {
         class="flex min-h-[250px] w-full shrink-0 flex-col rounded-md border border-default bg-default p-3 lg:min-h-0 lg:w-1/5"
       >
         <div class="flex items-start justify-between gap-2">
-          <div>
+          <div class="min-w-0">
             <h2 class="text-sm font-semibold">General Reports</h2>
+            <div class="mt-2 flex gap-1 rounded-md bg-elevated p-1" role="tablist" aria-label="General report period">
+              <button
+                type="button"
+                role="tab"
+                :aria-selected="reportTab === 'monthly'"
+                class="rounded px-2 py-1 text-xs transition-colors"
+                :class="reportTab === 'monthly' ? 'bg-default font-semibold shadow-sm' : 'text-muted hover:text-default'"
+                @click="reportTab = 'monthly'"
+              >
+                Monthly
+              </button>
+              <button
+                type="button"
+                role="tab"
+                :aria-selected="reportTab === 'weekly'"
+                class="rounded px-2 py-1 text-xs transition-colors"
+                :class="reportTab === 'weekly' ? 'bg-default font-semibold shadow-sm' : 'text-muted hover:text-default'"
+                @click="reportTab = 'weekly'"
+              >
+                Weekly
+              </button>
+            </div>
             <p class="mt-1 text-xs text-muted">{{ reportTotal }} reported issues</p>
           </div>
           <UButton
@@ -558,7 +587,12 @@ async function createCustomer() {
         </p>
         <div v-else class="flex min-h-0 flex-1 flex-col">
           <div class="relative h-44 shrink-0 sm:h-52 lg:h-44">
-            <Pie v-if="reportRows.length" :data="reportChartData" :options="reportChartOptions" />
+            <Pie
+              v-if="reportRows.length"
+              :key="reportTab"
+              :data="reportChartData"
+              :options="reportChartOptions"
+            />
             <div
               v-else-if="reportLoading"
               class="absolute inset-0 flex items-center justify-center"
@@ -712,7 +746,7 @@ async function createCustomer() {
         <span>{{ rangeStart }}–{{ rangeEnd }} of {{ total }}</span>
         <USelect v-model="pageSize" :items="pageSizeOptions" value-key="value" class="w-36" />
       </div>
-      <UPagination v-model:page="page" :items-per-page="pageSize" :total="total" />
+      <UPagination v-model:page="page" color="neutral" active-color="neutral" :items-per-page="pageSize" :total="total" />
     </footer>
 
     <USlideover
@@ -930,7 +964,11 @@ async function createCustomer() {
     </USlideover>
 
     <CustomerViewPopUp v-model:open="viewOpen" :customer="selectedCustomer" />
-    <GeneralEditPopUp v-model:open="editOpen" :customer="selectedCustomer" @saved="loadCustomers" />
+    <GeneralEditPopUp
+      v-model:open="editOpen"
+      :customer="selectedCustomer"
+      @saved="loadCustomers"
+    />
     <CustomerLabelPrintPopUp
       v-model:open="customerLabelOpen"
       :customer="selectedCustomer"

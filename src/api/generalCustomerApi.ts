@@ -83,6 +83,16 @@ export async function getCurrentGeneralReport(
   return data
 }
 
+export async function getCurrentWeeklyGeneralReport(
+  signal?: AbortSignal,
+): Promise<GeneralCustomerReport[]> {
+  const { data } = await apiClient.get<GeneralCustomerReport[]>(
+    '/generalCustomer/current-week-report',
+    { signal },
+  )
+  return data
+}
+
 export async function addGeneralCustomer(payload: AddGeneralCustomer): Promise<GeneralCustomer> {
   const { data } = await apiClient.post<GeneralCustomer>('/generalCustomer', payload)
   return data

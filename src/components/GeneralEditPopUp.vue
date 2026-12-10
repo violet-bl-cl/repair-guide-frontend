@@ -15,8 +15,9 @@ import { useBrands } from '@/composables/useBrands'
 import { useCategoryItems } from '@/composables/useCategoryItems'
 import { formatPhoneNumber } from '@/utils/phoneNumber'
 import { useToast } from '@nuxt/ui/runtime/composables/useToast.js'
+import { updateRequest } from '@/api/requestApi'
 
-const props = defineProps<{ customer: GeneralCustomer | null }>()
+const props = defineProps<{ customer: GeneralCustomer | null; resource?: 'general' | 'request' }>()
 const emit = defineEmits<{ saved: [] }>()
 const open = defineModel<boolean>('open', { default: false })
 const toast = useToast()
@@ -120,7 +121,7 @@ async function saveChanges() {
   saving.value = true
 
   try {
-    await updateGeneralCustomer(customerId.value, {
+    const updatePayload = {
       customer: {
         customerName: form.customerName.trim(),
         phoneNumber: form.phoneNumber.trim(),
@@ -141,9 +142,11 @@ async function saveChanges() {
         notes: contact.notes.trim(),
         ...(contact.contactDate ? { contactDate: toIsoDateTime(contact.contactDate) } : {}),
       })),
-    })
+    }
+    if (props.resource === 'request') await updateRequest(customerId.value, updatePayload)
+    else await updateGeneralCustomer(customerId.value, updatePayload)
 
-    toast.add({ title: 'Customer updated', color: 'success' })
+    toast.add({ title: props.resource === 'request' ? 'Request updated' : 'Customer updated', color: 'success' })
     open.value = false
     emit('saved')
   } catch (saveError) {
