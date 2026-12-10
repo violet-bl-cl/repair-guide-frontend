@@ -4,18 +4,15 @@ import { ArcElement, Chart as ChartJS, Legend, Tooltip, type ChartData, type Cha
 import { Pie } from 'vue-chartjs'
 import axios from 'axios'
 import { useToast } from '@nuxt/ui/runtime/composables/useToast.js'
-import { getRequests, addRequest, removeRequest, getCurrentRequestReport, getCurrentWeeklyRequestReport, type AddRequest, type RequestRecord } from '@/api/requestApi'
+import { getRequests, removeRequest, getCurrentRequestReport, getCurrentWeeklyRequestReport, type RequestRecord } from '@/api/requestApi'
 import type { GeneralCustomerReport } from '@/api/generalCustomerApi'
-import { useBrands } from '@/composables/useBrands'
 import GeneralEditPopUp from '@/components/GeneralEditPopUp.vue'
 import CustomerViewPopUp from '@/components/CustomerViewPopUp.vue'
 import CustomerLabelPrintPopUp from '@/components/CustomerLabelPrintPopUp.vue'
 import RequestAddPopUp from '@/components/RequestAddPopUp.vue'
-import { generalCustomerDeviceTypes } from '@/constants/generalCustomer'
 
 const toast = useToast()
 ChartJS.register(ArcElement, Tooltip, Legend)
-const { brands, loadBrands } = useBrands()
 const requests = ref<RequestRecord[]>([])
 const reports = ref<GeneralCustomerReport[]>([])
 const reportTab = ref<'monthly' | 'weekly'>('monthly')
@@ -25,88 +22,79 @@ const total = ref(0)
 const loading = ref(false)
 const reportLoading = ref(false)
 const error = ref('')
+const reportError = ref('')
 const filter = reactive({ customerName: '', phoneNumber: '', phoneModel: '', requestNumber: '' })
-const form = reactive({ requestType: '', requestNumber: '', customerName: '', phoneNumber: '', deviceType: '', deviceModel: '', brand: '', issues: '', serviceCharge: 0 })
-const addOpen = ref(false)
 const requestAddOpen = ref(false)
 const editOpen = ref(false)
 const viewOpen = ref(false)
 const labelOpen = ref(false)
 const selected = ref<RequestRecord | null>(null)
-const creating = ref(false)
 let requestController: AbortController | null = null
 let reportController: AbortController | null = null
-const brandsList = computed(() => brands.value.map((brand) => brand.name))
-const rangeStart = computed(() => total.value ? (page.value - 1) * pageSize.value + 1 : 0)
+
+const rangeStart = computed(() => (total.value ? (page.value - 1) * pageSize.value + 1 : 0))
 const rangeEnd = computed(() => Math.min(page.value * pageSize.value, total.value))
 const reportTotal = computed(() => reports.value.reduce((sum, row) => sum + Number(row.total || 0), 0))
-const reportPalette = ['#d44a3a', '#168c83', '#e2a72e', '#3574b8', '#659b4b', '#b75c91']
+const reportPalette = ['#d44a3a', '#168c83', '#e2a72e', '#3574b8', '#659b4b', '#b75c91', '#6c6d9d', '#7d6a53']
 const reportChartData = computed<ChartData<'pie', number[], string>>(() => ({
   labels: reports.value.map((row) => row.issues || 'Unspecified'),
   datasets: [{
     data: reports.value.map((row) => Number(row.total) || 0),
     backgroundColor: reports.value.map((_, index) => reportPalette[index % reportPalette.length]),
-    borderColor: '#fff',
+    borderColor: '#ffffff',
     borderWidth: 2,
   }],
 }))
-const reportChartOptions: ChartOptions<'pie'> = { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
-const pageSizes = [10, 25, 50, 100].map((value) => ({ label: `${value} per page`, value }))
-const validationMessages = computed(() => {
-  const messages: string[] = []
-  if (!form.requestType.trim()) messages.push('Enter a request type.')
-  if (!form.customerName.trim()) messages.push('Enter a customer name.')
-  if (!form.phoneNumber.trim()) messages.push('Enter a phone number.')
-  if (!form.deviceType.trim()) messages.push('Select a device type.')
-  if (!form.deviceModel.trim()) messages.push('Enter a device model.')
-  if (!form.brand.trim()) messages.push('Select a brand.')
-  if (!form.issues.trim()) messages.push('Enter the repair issues.')
-  if (Number(form.serviceCharge) < 0) messages.push('Service charge cannot be negative.')
-  if (form.requestNumber && (!Number.isInteger(Number(form.requestNumber)) || Number(form.requestNumber) < 0)) messages.push('Request number must be a positive whole number.')
-  return messages
-})
+const reportChartOptions: ChartOptions<'pie'> = { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { enabled: true } } }
+const pageSizeOptions = [10, 25, 50, 100].map((value) => ({ label: `${value} per page`, value }))
 
 async function loadRequests() {
-  requestController?.abort(); const current = new AbortController(); requestController = current; loading.value = true; error.value = ''
-  try { const result = await getRequests({ page: page.value, pageSize: pageSize.value, customerName: filter.customerName || undefined, phoneNumber: filter.phoneNumber || undefined, phoneModel: filter.phoneModel || undefined, requestNumber: filter.requestNumber || undefined }, current.signal); requests.value = result.data ?? []; total.value = result.total ?? 0 }
-  catch (loadError) { if (!axios.isCancel(loadError)) error.value = 'Could not load requests.' }
-  finally { if (requestController === current) loading.value = false }
+  requestController?.abort()
+  const current = new AbortController()
+  requestController = current
+  loading.value = true
+  error.value = ''
+  try {
+    const result = await getRequests({ page: page.value, pageSize: pageSize.value, customerName: filter.customerName || undefined, phoneNumber: filter.phoneNumber || undefined, phoneModel: filter.phoneModel || undefined, requestNumber: filter.requestNumber || undefined }, current.signal)
+    requests.value = result.data ?? []
+    total.value = result.total ?? 0
+  } catch (loadError) {
+    if (!axios.isCancel(loadError)) error.value = 'Could not load requests.'
+  } finally {
+    if (requestController === current) loading.value = false
+  }
 }
+
 async function loadReports() {
-  reportController?.abort(); const current = new AbortController(); reportController = current; reportLoading.value = true
-  try { reports.value = reportTab.value === 'weekly' ? await getCurrentWeeklyRequestReport(current.signal) : await getCurrentRequestReport(current.signal) }
-  catch (loadError) { if (!axios.isCancel(loadError)) error.value = 'Could not load request reports.' }
-  finally { if (reportController === current) reportLoading.value = false }
+  reportController?.abort()
+  const current = new AbortController()
+  reportController = current
+  reportLoading.value = true
+  reportError.value = ''
+  try {
+    reports.value = reportTab.value === 'weekly' ? await getCurrentWeeklyRequestReport(current.signal) : await getCurrentRequestReport(current.signal)
+  } catch (loadError) {
+    if (!axios.isCancel(loadError)) reportError.value = 'Could not load request reports.'
+  } finally {
+    if (reportController === current) reportLoading.value = false
+  }
 }
-watch([page, pageSize], loadRequests, { immediate: true }); watch(reportTab, loadReports)
-onMounted(() => { loadBrands(); loadReports() }); onBeforeUnmount(() => { requestController?.abort(); reportController?.abort() })
-function resetForm() { Object.assign(form, { requestType: '', requestNumber: '', customerName: '', phoneNumber: '', deviceType: '', deviceModel: '', brand: '', issues: '', serviceCharge: 0 }) }
+
+watch([page, pageSize], loadRequests, { immediate: true })
+watch(reportTab, loadReports)
+onMounted(loadReports)
+onBeforeUnmount(() => { requestController?.abort(); reportController?.abort() })
 function applyFilters() { page.value = 1; loadRequests() }
+function clearFilters() { Object.assign(filter, { customerName: '', phoneNumber: '', phoneModel: '', requestNumber: '' }); applyFilters() }
 function openView(record: RequestRecord) { selected.value = record; viewOpen.value = true }
 function openEdit(record: RequestRecord) { selected.value = record; editOpen.value = true }
 function openLabel(record: RequestRecord) { selected.value = record; labelOpen.value = true }
-async function create() {
-  if (creating.value || validationMessages.value.length) {
-    if (validationMessages.value.length) toast.add({ title: 'Check the request details', description: validationMessages.value.join(' '), color: 'error' })
-    return
-  }
-  creating.value = true
-  const payload: AddRequest = { requestType: form.requestType.trim(), ...(form.requestNumber ? { requestNumber: Number(form.requestNumber) } : {}), serviceCharge: Number(form.serviceCharge), customer: { customerName: form.customerName.trim(), phoneNumber: form.phoneNumber.trim(), deviceType: form.deviceType.trim(), deviceModel: form.deviceModel.trim(), brand: form.brand.trim(), issues: form.issues.trim() } }
-  try { await addRequest(payload); addOpen.value = false; resetForm(); toast.add({ title: 'Request added', color: 'success' }); await loadRequests() }
-  catch { toast.add({ title: 'Could not add request', color: 'error' }) }
-  finally { creating.value = false }
-}
 async function remove(record: RequestRecord) {
   const id = record.requestId ?? record.id
   if (id == null || !window.confirm('Delete this request?')) return
-  try {
-    await removeRequest(id)
-    await loadRequests()
-    toast.add({ title: 'Request deleted', color: 'success' })
-  } catch (deleteError) {
-    const message = axios.isAxiosError(deleteError)
-      ? deleteError.response?.data?.message ?? deleteError.message
-      : (deleteError as Error).message
+  try { await removeRequest(id); await loadRequests(); toast.add({ title: 'Request deleted', color: 'success' }) }
+  catch (deleteError) {
+    const message = axios.isAxiosError(deleteError) ? deleteError.response?.data?.message ?? deleteError.message : (deleteError as Error).message
     toast.add({ title: 'Could not delete request', description: String(message), color: 'error' })
   }
 }
@@ -115,12 +103,27 @@ function money(value?: number) { return new Intl.NumberFormat('en-NZ', { style: 
 
 <template>
   <section class="flex h-[calc(100dvh-6rem)] min-h-0 flex-col gap-4">
-    <header class="flex shrink-0 items-center justify-between gap-3"><div><h1 class="text-xl font-semibold">Requests</h1><p class="text-sm text-muted">{{ total }} request records</p></div><UButton label="Add request" icon="i-lucide-plus" color="neutral" variant="outline" @click="requestAddOpen = true" /></header>
-    <form class="flex shrink-0 flex-wrap items-end gap-3" @submit.prevent="applyFilters"><UFormField label="Customer name"><UInput v-model="filter.customerName" /></UFormField><UFormField label="Phone number"><UInput v-model="filter.phoneNumber" /></UFormField><UFormField label="Phone model"><UInput v-model="filter.phoneModel" /></UFormField><UFormField label="Request number"><UInput v-model="filter.requestNumber" /></UFormField><UButton type="submit" label="Search" icon="i-lucide-search" color="neutral" variant="outline" /></form>
-    <UAlert v-if="error" color="error" variant="subtle" :title="error" />
-    <div class="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row"><aside class="w-full shrink-0 rounded-md border border-default bg-default p-3 lg:w-1/5"><div class="flex items-center justify-between"><div><h2 class="text-sm font-semibold">Request reports</h2><p class="text-xs text-muted">{{ reportTotal }} reported issues</p></div><UButton icon="i-lucide-refresh-cw" size="xs" color="neutral" variant="ghost" @click="loadReports" /></div><div class="mt-2 flex gap-1"><UButton class="flex-1" size="xs" color="neutral" :variant="reportTab === 'monthly' ? 'solid' : 'ghost'" label="Monthly" @click="reportTab = 'monthly'" /><UButton class="flex-1" size="xs" color="neutral" :variant="reportTab === 'weekly' ? 'solid' : 'ghost'" label="Weekly" @click="reportTab = 'weekly'" /></div><p v-if="reportLoading" class="py-10 text-center text-sm text-muted">Loading…</p><div v-else class="mt-3 h-56"><Pie v-if="reports.length" :key="reportTab" :data="reportChartData" :options="reportChartOptions" /><p v-else class="text-xs text-muted">No report data.</p></div></aside><div class="relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-md border border-default bg-default"><div class="h-full overflow-auto"><table class="w-full min-w-[1050px] text-left text-sm"><thead class="bg-elevated text-xs uppercase text-muted"><tr><th class="p-3">Request</th><th class="p-3">Type</th><th class="p-3">Name</th><th class="p-3">Phone</th><th class="p-3">Device</th><th class="p-3">Brand</th><th class="p-3">Issues</th><th class="p-3">Charge</th><th class="p-3">Actions</th></tr></thead><tbody class="divide-y divide-default"><tr v-for="(record, index) in requests" :key="record.id ?? record.requestNumber ?? index"><td class="p-3">{{ record.requestNumber ?? '—' }}</td><td class="p-3">{{ record.requestType ?? '—' }}</td><td class="p-3 font-medium">{{ record.customer.customerName }}</td><td class="p-3">{{ record.customer.phoneNumber }}</td><td class="p-3">{{ record.customer.deviceModel }}</td><td class="p-3">{{ record.customer.brand }}</td><td class="p-3">{{ record.customer.issues || '—' }}</td><td class="p-3">{{ money(record.serviceCharge) }}</td><td class="p-3"><div class="flex gap-1"><UButton icon="i-lucide-eye" color="neutral" variant="outline" @click="openView(record)" /><UButton icon="i-lucide-pencil" color="neutral" variant="outline" @click="openEdit(record)" /><UButton icon="i-lucide-printer" color="neutral" variant="outline" @click="openLabel(record)" /><UButton icon="i-lucide-trash-2" color="error" variant="outline" @click="remove(record)" /></div></td></tr><tr v-if="!loading && !requests.length"><td colspan="9" class="p-10 text-center text-muted">No requests found.</td></tr></tbody></table></div><div v-if="loading" class="absolute inset-0 grid place-items-center bg-default/70">Loading…</div></div></div>
-    <footer class="flex shrink-0 items-center justify-between text-sm text-muted"><div class="flex items-center gap-2"><span>{{ rangeStart }}–{{ rangeEnd }} of {{ total }}</span><USelect v-model="pageSize" :items="pageSizes" value-key="value" class="w-36" /></div><UPagination v-model:page="page" color="neutral" active-color="neutral" :items-per-page="pageSize" :total="total" /></footer>
-    <USlideover v-model:open="addOpen" side="right" title="Add request"><template #body><form class="space-y-4" @submit.prevent="create"><UFormField label="Request type" required><UInput v-model="form.requestType" required /></UFormField><UFormField label="Request number"><UInput v-model="form.requestNumber" type="number" /></UFormField><UFormField label="Customer name" required><UInput v-model="form.customerName" required /></UFormField><UFormField label="Phone number" required><UInput v-model="form.phoneNumber" required /></UFormField><UFormField label="Device type" required><USelect v-model="form.deviceType" :items="generalCustomerDeviceTypes" required /></UFormField><UFormField label="Device model" required><UInput v-model="form.deviceModel" required /></UFormField><UFormField label="Brand" required><USelect v-model="form.brand" :items="brandsList" required /></UFormField><UFormField label="Issues" required><UTextarea v-model="form.issues" required /></UFormField><UFormField label="Service charge" required><UInput v-model.number="form.serviceCharge" type="number" min="0" required /></UFormField><UButton type="submit" label="Add request" :loading="creating" /></form></template></USlideover>
+    <header class="flex shrink-0 flex-wrap items-center justify-between gap-3">
+      <div><h1 class="text-xl font-semibold">Requests</h1><p class="mt-1 text-sm text-muted">{{ total }} request records</p></div>
+      <div class="flex items-center gap-2"><UButton icon="i-lucide-refresh-cw" color="neutral" variant="outline" aria-label="Refresh requests" :loading="loading" @click="loadRequests" /><UButton label="Add request" icon="i-lucide-user-round-plus" color="neutral" variant="outline" @click="requestAddOpen = true" /></div>
+    </header>
+    <UAlert v-if="error" class="shrink-0" color="error" variant="subtle" :title="error" />
+    <form class="flex shrink-0 flex-wrap items-end gap-3" @submit.prevent="applyFilters">
+      <UFormField label="Customer name"><UInput v-model="filter.customerName" placeholder="Search name" /></UFormField>
+      <UFormField label="Phone number"><UInput v-model="filter.phoneNumber" placeholder="Search phone" /></UFormField>
+      <UFormField label="Phone model"><UInput v-model="filter.phoneModel" placeholder="Search phone model" /></UFormField>
+      <UFormField label="Request number"><UInput v-model="filter.requestNumber" placeholder="Search request number" /></UFormField>
+      <UButton type="submit" icon="i-lucide-search" label="Search" color="neutral" variant="outline" /><UButton type="button" icon="i-lucide-x" label="Clear" color="neutral" variant="outline" @click="clearFilters" />
+    </form>
+    <div class="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row">
+      <aside class="flex min-h-[250px] w-full shrink-0 flex-col rounded-md border border-default bg-default p-3 lg:min-h-0 lg:w-1/5">
+        <div class="flex items-start justify-between gap-2"><div class="min-w-0"><h2 class="text-sm font-semibold">Request Reports</h2><div class="mt-2 flex gap-1 rounded-md bg-elevated p-1" role="tablist" aria-label="Request report period"><button type="button" role="tab" :aria-selected="reportTab === 'monthly'" class="rounded px-2 py-1 text-xs transition-colors" :class="reportTab === 'monthly' ? 'bg-default font-semibold shadow-sm' : 'text-muted hover:text-default'" @click="reportTab = 'monthly'">Monthly</button><button type="button" role="tab" :aria-selected="reportTab === 'weekly'" class="rounded px-2 py-1 text-xs transition-colors" :class="reportTab === 'weekly' ? 'bg-default font-semibold shadow-sm' : 'text-muted hover:text-default'" @click="reportTab = 'weekly'">Weekly</button></div><p class="mt-1 text-xs text-muted">{{ reportTotal }} reported issues</p></div><UButton icon="i-lucide-refresh-cw" color="neutral" variant="ghost" size="xs" aria-label="Refresh request reports" :loading="reportLoading" @click="loadReports" /></div>
+        <p v-if="reportError" class="mt-3 text-xs text-red-600">{{ reportError }}</p><p v-else-if="!reportLoading && reports.length === 0" class="mt-3 text-xs text-muted">No report data.</p>
+        <div v-else class="flex min-h-0 flex-1 flex-col"><div class="relative h-44 shrink-0 sm:h-52 lg:h-44"><Pie v-if="reports.length" :key="reportTab" :data="reportChartData" :options="reportChartOptions" /><div v-else-if="reportLoading" class="absolute inset-0 flex items-center justify-center"><UIcon name="i-lucide-loader-circle" class="size-6 animate-spin text-primary" /></div></div><ul class="mt-2 min-h-0 space-y-1 overflow-y-auto text-xs"><li v-for="(row, index) in reports" :key="`${row.issues}-${index}`" class="flex items-center justify-between gap-2"><span class="flex min-w-0 items-center gap-2"><span class="size-2.5 shrink-0 rounded-full" :style="{ backgroundColor: reportPalette[index % reportPalette.length] }" /><span class="truncate" :title="row.issues">{{ row.issues || 'Unspecified' }}</span></span><span class="shrink-0 tabular-nums text-muted">{{ row.total }}</span></li></ul></div>
+      </aside>
+      <div class="relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-md border border-default bg-default"><div class="h-full min-h-0 overflow-auto"><table class="w-full min-w-[1050px] text-left text-sm"><thead class="bg-elevated text-xs uppercase text-muted"><tr><th class="px-3 py-2">Request</th><th class="px-3 py-2">Type</th><th class="px-3 py-2">Name</th><th class="px-3 py-2">Phone</th><th class="px-3 py-2">Device</th><th class="px-3 py-2">Brand</th><th class="px-3 py-2">Issues</th><th class="px-3 py-2">Charge</th><th class="px-3 py-2">Actions</th></tr></thead><tbody class="divide-y divide-default"><tr v-for="(record, index) in requests" :key="record.id ?? record.requestNumber ?? index" class="align-top"><td class="px-3 py-3 tabular-nums">{{ record.requestNumber ?? '—' }}</td><td class="px-3 py-3">{{ record.requestType ?? '—' }}</td><td class="px-3 py-3 font-medium">{{ record.customer.customerName }}</td><td class="px-3 py-3">{{ record.customer.phoneNumber }}</td><td class="px-3 py-3 whitespace-nowrap">{{ record.customer.deviceType }} | {{ record.customer.deviceModel }}</td><td class="px-3 py-3">{{ record.customer.brand }}</td><td class="max-w-64 px-3 py-3"><span class="line-clamp-2" :title="record.customer.issues || ''">{{ record.customer.issues || '—' }}</span></td><td class="px-3 py-3 tabular-nums">{{ money(record.serviceCharge) }}</td><td class="px-3 py-3"><div class="flex items-center gap-1"><UButton icon="i-lucide-user-round" color="neutral" variant="outline" aria-label="View request" @click="openView(record)" /><UButton icon="i-lucide-pencil" color="neutral" variant="outline" aria-label="Edit request" @click="openEdit(record)" /><UButton icon="i-lucide-printer" color="neutral" variant="outline" aria-label="Print request label" @click="openLabel(record)" /><UButton icon="i-lucide-trash-2" color="error" variant="outline" aria-label="Remove request" @click="remove(record)" /></div></td></tr><tr v-if="!loading && !requests.length"><td colspan="9" class="px-3 py-10 text-center text-muted">No requests found.</td></tr></tbody></table></div><div v-if="loading" class="absolute inset-0 flex items-center justify-center bg-default/70"><UIcon name="i-lucide-loader-circle" class="size-6 animate-spin text-primary" /></div></div>
+    </div>
+    <footer class="flex shrink-0 flex-wrap items-center justify-between gap-3 text-sm text-muted"><div class="flex items-center gap-2"><span>{{ rangeStart }}–{{ rangeEnd }} of {{ total }}</span><USelect v-model="pageSize" :items="pageSizeOptions" value-key="value" class="w-36" /></div><UPagination v-model:page="page" color="neutral" active-color="neutral" :items-per-page="pageSize" :total="total" /></footer>
     <CustomerViewPopUp v-model:open="viewOpen" :customer="selected" /><GeneralEditPopUp v-model:open="editOpen" :customer="selected" resource="request" @saved="loadRequests" /><CustomerLabelPrintPopUp v-model:open="labelOpen" :customer="selected" /><RequestAddPopUp v-model:open="requestAddOpen" @saved="loadRequests" />
   </section>
 </template>
