@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuth } from './auth/useAuth'
 import BrandSettingsSlideover from '@/components/BrandSettingsSlideover.vue'
@@ -17,6 +17,7 @@ const menus = computed(() => [
   { label: 'Repair services', icon: 'i-lucide-wrench', to: '/repair-services' },
   { label: 'Repair prices', icon: 'i-lucide-circle-dollar-sign', to: '/part-repair' },
   { label: 'Customers', icon: 'i-lucide-users-round', to: '/customer-list' },
+  { label: 'Sales report', icon: 'i-lucide-chart-no-axes-combined', to: '/sales-report' },
   // { label: 'SCR Customers', icon: 'i-lucide-users-round', to: '/customer-list' },
   { label: 'Management', icon: 'i-lucide-database-search', to: '/part-list' },
 ])
@@ -24,6 +25,21 @@ const menus = computed(() => [
 const utilityMenus = computed(() => [
   { label: 'Scanner', icon: 'i-lucide-scan-qr-code', to: '/part-scan' },
 ])
+
+watch(
+  isAuthenticated,
+  (authenticated) => {
+    if (authenticated) sidebarOpen.value = true
+    else brandSettingsOpen.value = false
+  },
+  { immediate: true },
+)
+
+function handleLogout() {
+  sidebarOpen.value = true
+  brandSettingsOpen.value = false
+  logout()
+}
 
 function updateLocalDateTime() {
   const now = new Date()
@@ -54,10 +70,12 @@ onBeforeUnmount(() => {
 
 <template>
   <UApp :toaster="{ position: 'top-center' }">
-    <div
-      v-if="isAuthenticated && route.name !== 'login' && route.name !== 'not-found'"
-      class="flex h-dvh w-full overflow-hidden"
-    >
+    <Transition name="fade" mode="out-in">
+      <div
+        v-if="isAuthenticated && route.name !== 'login' && route.name !== 'not-found'"
+        key="authenticated-shell"
+        class="flex h-dvh w-full overflow-hidden"
+      >
       <USidebar
         v-model:open="sidebarOpen"
         collapsible="icon"
@@ -130,7 +148,7 @@ onBeforeUnmount(() => {
                 :square="!sidebarOpen"
                 class="shrink-0"
                 :aria-label="sidebarOpen ? undefined : 'Logout'"
-                @click="logout"
+                @click="handleLogout"
               />
             </div>
           </div>
@@ -154,15 +172,39 @@ onBeforeUnmount(() => {
           class="min-h-0 flex-1 overflow-auto p-4 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           <div class="grid min-h-full">
-            <RouterView />
+            <RouterView v-slot="{ Component, route: currentRoute }">
+              <Transition name="fade">
+                <component :is="Component" :key="currentRoute.fullPath" />
+              </Transition>
+            </RouterView>
           </div>
         </main>
       </div>
       <BrandSettingsSlideover v-model:open="brandSettingsOpen" />
-    </div>
+      </div>
 
-    <main v-else class="h-dvh overflow-auto">
-      <RouterView />
-    </main>
+      <main v-else key="public-shell" class="h-dvh overflow-auto">
+        <RouterView v-slot="{ Component, route: currentRoute }">
+          <Transition name="fade">
+            <component :is="Component" :key="currentRoute.fullPath" />
+          </Transition>
+        </RouterView>
+      </main>
+    </Transition>
   </UApp>
 </template>
+
+<style>
+.fade-enter-active,
+.fade-leave-active {
+  transition:
+    opacity 350ms ease,
+    transform 350ms ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+  transform: translateY(8px);
+}
+</style>

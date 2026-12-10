@@ -95,10 +95,10 @@ export function renderCustomerLabel(
 
   const requestedTextSize = Math.min(64, Math.max(12, Number(form.textSize) || 24))
   const bodyHeight = CUSTOMER_LABEL_H - 62 - CUSTOMER_LABEL_MARGIN
-  const fieldGap = 7
-  const columnGap = 7
+  const fieldGap = 1
+  const columnGap = 1
   let textSize = requestedTextSize
-  let compactTextSize = Math.max(10, Math.round(textSize * 0.55))
+  let compactTextSize = Math.max(15, Math.min(19, textSize + 3))
 
   // Keep the selected size where possible, then step it down so all fields fit.
   while (
@@ -107,7 +107,7 @@ export function renderCustomerLabel(
       11 + textSize + fieldGap + (compactTextSize + fieldGap) * 3 > bodyHeight)
   ) {
     textSize -= 1
-    compactTextSize = Math.max(10, Math.round(textSize * 0.55))
+    compactTextSize = Math.max(15, Math.min(19, textSize + 3))
   }
   if (textSize < requestedTextSize) {
     warnings.push(`Text size was reduced to ${textSize}px to fit the label.`)
@@ -149,7 +149,7 @@ export function renderCustomerLabel(
     const valueWidth = width - labelWidth
     ctx.fillText(labelText, x, y)
 
-    ctx.font = `${valueFontSize}px ${FONT}`
+    ctx.font = `bold ${valueFontSize}px ${FONT}`
     const fullValue = clean(value)
     let displayValue = fullValue
     while (displayValue.length > 1 && ctx.measureText(displayValue).width > valueWidth) {
@@ -236,7 +236,7 @@ export function buildCustomerLabelBytes(
   const bitmap = packBitmap(dark, form.invert)
   const copies = Math.min(99, Math.max(1, Math.floor(Number(form.copies) || 1)))
   const header = enc.encode(
-    ['SIZE 50 mm,20 mm', 'GAP 2 mm,0 mm', 'DIRECTION 1', 'CLS'].join('\r\n') +
+      ['SIZE 50 mm,20 mm', 'GAP 2 mm,0 mm', 'DIRECTION 1', 'CLS'].join('\r\n') +
       `\r\nBITMAP 0,0,${bitmap.widthBytes},${CUSTOMER_LABEL_H},0,`,
   )
   const footer = enc.encode(`\r\nPRINT ${copies}\r\n`)
