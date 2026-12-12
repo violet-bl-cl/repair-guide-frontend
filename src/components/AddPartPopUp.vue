@@ -24,6 +24,7 @@
           <USelect
             v-model="brandId"
             :items="brandItems"
+            value-key="value"
             placeholder="Select brand"
             class="w-56"
             :ui="{ content: 'z-[1100]' }"

@@ -19,6 +19,10 @@ async function loadBrands(force = false) {
   return loadingPromise
 }
 
+function removeBrandFromList(id: number) {
+  brands.value = brands.value.filter((brand) => brand.id !== id)
+}
+
 export function useBrands() {
   return {
     brands,
@@ -29,5 +33,6 @@ export function useBrands() {
       Object.fromEntries(brands.value.map((brand) => [brand.id, brand.name])),
     ),
     loadBrands,
+    removeBrandFromList,
   }
 }

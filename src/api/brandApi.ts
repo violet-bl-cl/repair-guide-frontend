@@ -7,17 +7,6 @@ export type Brand = {
 
 type BrandResponse = unknown
 
-const knownBrandIds: Record<string, number> = {
-  Apple: 1,
-  Samsung: 2,
-  Oppo: 3,
-  Huawei: 4,
-  Nokia: 5,
-  Lenovo: 6,
-  'Honor (Huawei)': 7,
-  Xiaomi: 8,
-}
-
 function normalizeBrands(response: BrandResponse): Brand[] {
   const payload = response && typeof response === 'object' ? response as Record<string, unknown> : null
   const source = Array.isArray(response)
@@ -33,14 +22,16 @@ function normalizeBrands(response: BrandResponse): Brand[] {
   return source
     .map((item, index) => {
       if (typeof item === 'string') {
-        return { id: knownBrandIds[item] ?? index + 1, name: item.trim() }
+        return { id: index + 1, name: item.trim() }
       }
 
       const itemRecord = item as Record<string, unknown>
       const name = String(itemRecord.name ?? itemRecord.brand ?? itemRecord.label ?? '').trim()
-      const rawId = itemRecord.id ?? itemRecord.brandId ?? itemRecord.value
+      // The parts service identifies brands with `index`. Keep accepting the
+      // older field names as well so existing responses remain compatible.
+      const rawId = itemRecord.index ?? itemRecord.id ?? itemRecord.brandId ?? itemRecord.value
       const id = Number(rawId)
-      return { id: Number.isFinite(id) && id > 0 ? id : (knownBrandIds[name] ?? index + 1), name }
+      return { id: Number.isFinite(id) && id > 0 ? id : index + 1, name }
     })
     .filter((brand) => brand.name)
     .filter(

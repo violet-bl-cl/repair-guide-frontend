@@ -58,7 +58,11 @@ async function handleExport(): Promise<void> {
 //
 const toast = useToast()
 const { brands, brandItems, brandNames, loadBrands } = useBrands()
-const { itemIdOptions: partItems, itemNames: partNames, loadItems: loadParts } = useCategoryItems('part')
+const {
+  itemIdOptions: partItems,
+  itemNames: partNames,
+  loadItems: loadParts,
+} = useCategoryItems('part')
 loadParts()
 
 // edited quantities, keyed by part id. A row is "modified" only if it has an entry here.
@@ -177,6 +181,7 @@ async function savePartEdit(part: Part) {
     return
   }
   const update = {
+    id: part.id,
     year,
     modelId: part.modelId,
     brandId,
@@ -234,10 +239,7 @@ watch(
 onBeforeUnmount(() => clearTimeout(debounceTimer))
 
 const partTypeFilter = ref<number | 'all'>('all')
-const partTypeItems = computed(() => [
-  { label: 'All parts', value: 'all' },
-  ...partItems.value,
-])
+const partTypeItems = computed(() => [{ label: 'All parts', value: 'all' }, ...partItems.value])
 
 watch(partTypeFilter, () => {
   page.value = 1
@@ -375,6 +377,7 @@ watch(
       <USelect
         v-model="search.brand"
         :items="brandFilterItems"
+        value-key="value"
         placeholder="Brand"
         size="sm"
         class="w-40"
@@ -508,6 +511,7 @@ watch(
             v-if="editingPartId === row.original.id"
             v-model="editForm.brandId"
             :items="brandItems"
+            value-key="value"
             size="xs"
             class="min-w-32"
             :ui="{ content: 'z-[1100]' }"

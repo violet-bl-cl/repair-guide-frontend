@@ -9,7 +9,7 @@ import { useToast } from '@nuxt/ui/runtime/composables/useToast.js'
 
 const open = defineModel<boolean>('open', { default: false })
 const toast = useToast()
-const { brands, brandItems, loadBrands } = useBrands()
+const { brands, brandItems, loadBrands, removeBrandFromList } = useBrands()
 const { items: parts, itemIdOptions: partItems, loadItems: loadParts } = useCategoryItems('part')
 const { items: issues, itemIdOptions: issueItems, loadItems: loadIssues } = useCategoryItems('issue')
 const newBrandName = ref('')
@@ -91,7 +91,7 @@ async function deleteBrand() {
   removing.value = true
   try {
     await removeBrand(brand.name)
-    await loadBrands(true)
+    removeBrandFromList(brand.id)
     selectedBrandId.value = undefined
     toast.add({ title: 'Brand removed', color: 'success' })
   } catch (error) {
@@ -115,7 +115,7 @@ async function deleteBrand() {
 
         <section class="space-y-3 rounded-md border border-default p-4">
           <h2 class="text-sm font-semibold">Remove brand</h2>
-          <USelect v-model="selectedBrandId" :items="brandItems" placeholder="Select a brand to remove" class="w-full" :ui="{ content: 'z-[1100]' }" />
+          <USelect v-model="selectedBrandId" :items="brandItems" value-key="value" placeholder="Select a brand to remove" class="w-full" :ui="{ content: 'z-[1100]' }" />
           <UButton label="Remove selected brand" icon="i-lucide-trash-2" color="error" variant="outline" :loading="removing" :disabled="selectedBrandId === undefined || removing" @click="deleteBrand" />
         </section>
 

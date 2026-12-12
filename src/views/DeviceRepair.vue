@@ -127,6 +127,7 @@ onBeforeUnmount(() => requestController?.abort())
       <USelect
         v-model="selectedBrand"
         :items="brandItems"
+        value-key="value"
         size="sm"
         class="w-44 shrink-0"
         aria-label="Filter parts by brand"
