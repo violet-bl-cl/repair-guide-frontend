@@ -11,8 +11,13 @@ const route = useRoute()
 const sidebarOpen = ref(true)
 const brandSettingsOpen = ref(false)
 const scannerOpen = ref(false)
+const timeMessage = ref('Time: 00:00')
+const dateMessage = ref('Date: 00/00/0000')
+const welcomeMessages = computed(() => [timeMessage.value, dateMessage.value])
+const welcomeIndex = ref(0)
 const localDateTime = ref('')
 let clockInterval: ReturnType<typeof setInterval> | undefined
+let welcomeInterval: ReturnType<typeof setInterval> | undefined
 
 const menus = computed(() => [
   { label: 'Dashboard', icon: 'i-lucide-house', to: '/' },
@@ -56,17 +61,23 @@ function updateLocalDateTime() {
     year: 'numeric',
   }).format(now)
 
-  localDateTime.value = `Time: ${time} | Date: ${date}`
+  timeMessage.value = `Time: ${time}`
+  dateMessage.value = `Date: ${date}`
+  localDateTime.value = `${timeMessage.value} | ${dateMessage.value}`
 }
 
 onMounted(() => {
   loadProfile()
   updateLocalDateTime()
   clockInterval = setInterval(updateLocalDateTime, 60_000)
+  welcomeInterval = setInterval(() => {
+    welcomeIndex.value = (welcomeIndex.value + 1) % welcomeMessages.value.length
+  }, 3_500)
 })
 
 onBeforeUnmount(() => {
   if (clockInterval) clearInterval(clockInterval)
+  if (welcomeInterval) clearInterval(welcomeInterval)
 })
 </script>
 
@@ -78,127 +89,143 @@ onBeforeUnmount(() => {
         key="authenticated-shell"
         class="flex h-dvh w-full overflow-hidden"
       >
-      <USidebar
-        v-model:open="sidebarOpen"
-        collapsible="icon"
-        rail
-        class="app-sidebar"
-        :ui="{
-          root: 'dark',
-          container: 'h-full',
-          inner: 'bg-neutral-950 divide-transparent',
-          header: 'px-0',
-          body: 'py-0',
-          footer: 'w-full flex-col items-stretch gap-2 px-2 py-3',
-        }"
-      >
-        <template #header>
-          <RouterLink to="/" class="flex min-w-0 items-center gap-3 px-1 py-2">
-            <img
-              src="/centuryImgbw.png"
-              alt="Century Repair"
-              class="h-12 w-12 shrink-0 object-contain"
-            />
-            <span
-              v-if="sidebarOpen"
-              class="portal-badge relative truncate rounded-md bg-neutral-800 px-3 py-1.5 font-normal text-white"
-            >
-              Web Portal <span class="ml-1 text-[10px] text-neutral-300">v1.0</span>
-            </span>
-          </RouterLink>
-        </template>
-
-        <template #default="{ state }">
-          <UNavigationMenu
-            :key="state"
-            :items="menus"
-            orientation="vertical"
-            :ui="{ link: 'p-1.5 overflow-hidden' }"
-          />
-        </template>
-
-        <template #footer>
-          <div class="flex w-full min-w-0 flex-col gap-2">
-            <div class="border-t border-neutral-800 pt-2">
-              <p v-if="sidebarOpen" class="px-2 pb-1 text-xs font-semibold text-muted">Utilities</p>
-              <UButton
-                icon="i-lucide-scan-qr-code"
-                :label="sidebarOpen ? 'Scanner' : undefined"
-                color="neutral"
-                variant="outline"
-                :square="!sidebarOpen"
-                class="scanner-trigger w-full justify-start p-1.5"
-                :aria-label="sidebarOpen ? undefined : 'Scanner'"
-                @click="scannerOpen = true"
-              />
-              <UButton
-                icon="i-lucide-settings-2"
-                label="Settings"
-                color="neutral"
-                variant="ghost"
-                :square="!sidebarOpen"
-                class="w-full justify-start p-1.5"
-                :aria-label="sidebarOpen ? undefined : 'Settings'"
-                @click="brandSettingsOpen = true"
-              />
-            </div>
-
-            <div class="flex min-w-0 items-center gap-2">
-              <span v-if="sidebarOpen" class="min-w-0 flex-1 truncate px-2 text-sm text-muted">
-                {{ profile?.username || 'Account' }}
-              </span>
-              <UButton
-                icon="i-lucide-log-out"
-                :label="sidebarOpen ? 'Logout' : undefined"
-                color="neutral"
-                variant="ghost"
-                :square="!sidebarOpen"
-                class="shrink-0"
-                :aria-label="sidebarOpen ? undefined : 'Logout'"
-                @click="handleLogout"
-              />
-            </div>
-          </div>
-        </template>
-      </USidebar>
-
-      <div class="flex min-w-0 flex-1 flex-col">
-        <header class="flex h-14 shrink-0 items-center border-b border-default px-4">
-          <UButton
-            icon="i-lucide-panel-left"
-            color="neutral"
-            variant="ghost"
-            aria-label="Toggle sidebar"
-            @click="sidebarOpen = !sidebarOpen"
-          />
-          <span class="min-w-0 flex-1 whitespace-nowrap text-right text-xs tabular-nums text-muted">
-            {{ localDateTime }}
-          </span>
-        </header>
-        <main
-          class="min-h-0 flex-1 overflow-auto p-4 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        <USidebar
+          v-model:open="sidebarOpen"
+          collapsible="icon"
+          rail
+          class="app-sidebar"
+          :ui="{
+            root: 'dark',
+            container: 'h-full',
+            inner: 'bg-[#1e1e1e] divide-transparent',
+            header: 'px-0',
+            body: 'py-0',
+            footer: 'w-full flex-col items-stretch gap-2 px-2 py-3',
+          }"
         >
-          <div class="grid min-h-full">
-            <RouterView v-slot="{ Component, route: currentRoute }">
-              <Transition name="fade">
-                <component :is="Component" :key="currentRoute.fullPath" />
+          <template #header>
+            <RouterLink to="/" class="flex min-w-0 items-center gap-3 px-1 py-2">
+              <img
+                src="/centuryImgbw.png"
+                alt="Century Repair"
+                class="h-12 w-12 shrink-0 object-contain"
+              />
+              <span
+                v-if="sidebarOpen"
+                class="portal-badge truncate rounded-md bg-[#333333] px-3 py-1.5 font-normal text-white"
+              >
+                Web Portal <span class="ml-1 text-[10px] text-neutral-300">v1.0</span>
+              </span>
+            </RouterLink>
+          </template>
+
+          <template #default="{ state }">
+            <UNavigationMenu
+              :key="state"
+              :items="menus"
+              orientation="vertical"
+              :ui="{ link: 'p-1.5 overflow-hidden' }"
+            />
+          </template>
+
+          <template #footer>
+            <div class="flex w-full min-w-0 flex-col gap-2">
+              <div class="border-t border-[#333333] pt-2">
+                <p v-if="sidebarOpen" class="sidebar-section-label px-2 pb-1 text-xs font-semibold">
+                  Utilities
+                </p>
+                <UButton
+                  icon="i-lucide-scan-qr-code"
+                  :label="sidebarOpen ? 'Scanner' : undefined"
+                  color="neutral"
+                  variant="outline"
+                  :square="!sidebarOpen"
+                  class="scanner-trigger w-full justify-start p-1.5"
+                  :aria-label="sidebarOpen ? undefined : 'Scanner'"
+                  @click="scannerOpen = true"
+                />
+                <UButton
+                  icon="i-lucide-settings-2"
+                  label="Settings"
+                  color="neutral"
+                  variant="ghost"
+                  :square="!sidebarOpen"
+                  class="w-full justify-start p-1.5"
+                  :aria-label="sidebarOpen ? undefined : 'Settings'"
+                  @click="brandSettingsOpen = true"
+                />
+              </div>
+
+              <div class="flex min-w-0 items-center gap-2">
+                <span v-if="sidebarOpen" class="min-w-0 flex-1 truncate px-2 text-sm text-muted">
+                  {{ profile?.username || 'Account' }}
+                </span>
+                <UButton
+                  icon="i-lucide-log-out"
+                  :label="sidebarOpen ? 'Logout' : undefined"
+                  color="neutral"
+                  variant="ghost"
+                  :square="!sidebarOpen"
+                  class="shrink-0"
+                  :aria-label="sidebarOpen ? undefined : 'Logout'"
+                  @click="handleLogout"
+                />
+              </div>
+            </div>
+          </template>
+        </USidebar>
+
+        <div class="flex min-w-0 flex-1 flex-col">
+          <header class="relative flex h-14 shrink-0 items-center border-b border-default px-4">
+            <UButton
+              icon="i-lucide-panel-left"
+              color="neutral"
+              variant="ghost"
+              aria-label="Toggle sidebar"
+              @click="sidebarOpen = !sidebarOpen"
+            />
+            <div
+              class="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden px-16"
+            >
+              <Transition name="welcome-fade" mode="out-in">
+                <span
+                  :key="welcomeMessages[welcomeIndex]"
+                  class="truncate text-sm font-medium text-muted sm:text-base"
+                >
+                  {{ welcomeMessages[welcomeIndex] }}
+                </span>
               </Transition>
-            </RouterView>
-          </div>
-        </main>
-      </div>
-      <BrandSettingsSlideover v-model:open="brandSettingsOpen" />
-      <USlideover
-        v-model:open="scannerOpen"
-        side="right"
-        title="Device scanner"
-        description="Scan a part barcode to find or update its inventory record."
-        :ui="{ overlay: 'z-[1000]', content: 'z-[1001]', body: 'p-4 sm:p-6' }"
-      >
-        <template #body>
-          <DeviceScanner />
-        </template>
-      </USlideover>
+            </div>
+            <span
+              class="min-w-0 flex-1 whitespace-nowrap text-right text-xs tabular-nums text-muted"
+            >
+              {{ localDateTime }}
+            </span>
+          </header>
+          <main
+            class="min-h-0 flex-1 overflow-auto p-4 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            <div class="grid min-h-full">
+              <RouterView v-slot="{ Component, route: currentRoute }">
+                <Transition name="fade">
+                  <component :is="Component" :key="currentRoute.fullPath" />
+                </Transition>
+              </RouterView>
+            </div>
+          </main>
+        </div>
+        <BrandSettingsSlideover v-model:open="brandSettingsOpen" />
+        <USlideover
+          v-model:open="scannerOpen"
+          side="right"
+          title="Device scanner"
+          description="Scan a part barcode to find or update its inventory record."
+          :ui="{ overlay: 'z-[1000]', content: 'z-[1001]', body: 'p-4 sm:p-6' }"
+        >
+          <template #body>
+            <DeviceScanner />
+          </template>
+        </USlideover>
       </div>
 
       <main v-else key="public-shell" class="h-dvh overflow-auto">
@@ -228,7 +255,9 @@ onBeforeUnmount(() => {
 
 .report-fade-enter-active,
 .report-fade-leave-active {
-  transition: opacity 220ms ease, transform 220ms ease;
+  transition:
+    opacity 220ms ease,
+    transform 220ms ease;
 }
 
 .report-fade-enter-from,
@@ -237,8 +266,24 @@ onBeforeUnmount(() => {
   transform: translateY(4px);
 }
 
+.welcome-fade-enter-active,
+.welcome-fade-leave-active {
+  transition:
+    opacity 450ms ease,
+    transform 450ms ease;
+}
+
+.welcome-fade-enter-from {
+  opacity: 0;
+  transform: translateY(-12px);
+}
+
+.welcome-fade-leave-to {
+  opacity: 0;
+  transform: translateY(12px);
+}
+
 .portal-badge {
   overflow: visible;
 }
-
 </style>

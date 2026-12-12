@@ -392,9 +392,9 @@ button.primary {
 button:hover:not(:disabled),
 button:focus-visible,
 button:active:not(:disabled) {
-  background: #000;
+  background: #f5f5f5;
   border-color: #000;
-  color: #fff;
+  color: #000;
 }
 .result {
   margin-top: 16px;

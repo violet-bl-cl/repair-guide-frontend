@@ -228,9 +228,9 @@ async function updateQuantity(): Promise<void> {
 .export-button:hover:not(:disabled),
 .export-button:focus-visible,
 .export-button:active:not(:disabled) {
-  background: #000;
+  background: #f5f5f5;
   border-color: #000;
-  color: #fff;
+  color: #000;
 }
 
 .export-button:disabled {
