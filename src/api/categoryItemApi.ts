@@ -3,7 +3,10 @@ import { apiClient } from '@/api/apiClient'
 export type CategoryKind = 'part' | 'issue'
 
 export type CategoryItem = {
+  _id?: string
+  category?: CategoryKind
   id: number
+  index: number
   name: string
 }
 
@@ -27,11 +30,24 @@ function normalizeCategoryItems(response: CategoryResponse): CategoryItem[] {
 
   return source
     .map((item, index) => {
-      if (typeof item === 'string') return { id: index + 1, name: item.trim() }
+      if (typeof item === 'string') {
+        return { id: index + 1, index: index + 1, name: item.trim() }
+      }
       const record = item as Record<string, unknown>
       const name = String(record.name ?? record.label ?? record.value ?? '').trim()
-      const id = Number(record.id ?? record.itemId ?? record.value)
-      return { id: Number.isFinite(id) && id > 0 ? id : index + 1, name }
+      const itemIndex = Number(record.index ?? record.id ?? record.itemId ?? record.value)
+      const id = Number.isFinite(itemIndex) && itemIndex > 0 ? itemIndex : index + 1
+      const category: CategoryKind | undefined =
+        record.category === 'part' || record.category === 'issue'
+          ? record.category
+          : undefined
+      return {
+        _id: typeof record._id === 'string' ? record._id : undefined,
+        category,
+        id,
+        index: id,
+        name,
+      }
     })
     .filter((item) => item.name)
     .filter((item, index, all) => all.findIndex((candidate) => candidate.name === item.name) === index)

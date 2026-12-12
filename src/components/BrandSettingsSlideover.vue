@@ -67,7 +67,7 @@ async function addCategory(kind: 'part' | 'issue', name: string, clear: () => vo
 async function deleteCategory(kind: 'part' | 'issue') {
   const selectedId = kind === 'part' ? selectedPartId.value : selectedIssueId.value
   const collection = kind === 'part' ? parts.value : issues.value
-  const item = collection.find((candidate) => candidate.id === selectedId)
+  const item = collection.find((candidate) => candidate.index === selectedId)
   if (!item || removing.value) return
   removing.value = true
   try {
@@ -123,7 +123,7 @@ async function deleteBrand() {
           <h2 class="text-sm font-semibold">Manage parts</h2>
           <UInput v-model="newPartName" placeholder="Part name" class="w-full" @keyup.enter="addCategory('part', newPartName, () => newPartName = '')" />
           <UButton label="Add part" icon="i-lucide-plus" color="neutral" variant="outline" :loading="saving" :disabled="!newPartName.trim() || saving" @click="addCategory('part', newPartName, () => newPartName = '')" />
-          <USelect v-model="selectedPartId" :items="partItems" placeholder="Select a part to remove" class="w-full" :ui="{ content: 'z-[1100]' }" />
+          <USelect v-model="selectedPartId" :items="partItems" value-key="value" placeholder="Select a part to remove" class="w-full" :ui="{ content: 'z-[1100]' }" />
           <UButton label="Remove selected part" icon="i-lucide-trash-2" color="error" variant="outline" :loading="removing" :disabled="selectedPartId === undefined || removing" @click="deleteCategory('part')" />
         </section>
 
@@ -131,7 +131,7 @@ async function deleteBrand() {
           <h2 class="text-sm font-semibold">Manage issues</h2>
           <UInput v-model="newIssueName" placeholder="Issue name" class="w-full" @keyup.enter="addCategory('issue', newIssueName, () => newIssueName = '')" />
           <UButton label="Add issue" icon="i-lucide-plus" color="neutral" variant="outline" :loading="saving" :disabled="!newIssueName.trim() || saving" @click="addCategory('issue', newIssueName, () => newIssueName = '')" />
-          <USelect v-model="selectedIssueId" :items="issueItems" placeholder="Select an issue to remove" class="w-full" :ui="{ content: 'z-[1100]' }" />
+          <USelect v-model="selectedIssueId" :items="issueItems" value-key="value" placeholder="Select an issue to remove" class="w-full" :ui="{ content: 'z-[1100]' }" />
           <UButton label="Remove selected issue" icon="i-lucide-trash-2" color="error" variant="outline" :loading="removing" :disabled="selectedIssueId === undefined || removing" @click="deleteCategory('issue')" />
         </section>
       </div>

@@ -2,7 +2,8 @@
 import { getLowStockParts, type Part } from '@/api/partPriceApi'
 import type { TableColumn } from '@nuxt/ui'
 import axios from 'axios'
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useCategoryItems } from '@/composables/useCategoryItems'
 
 const rows = ref<Part[]>([])
 const total = ref(0)
@@ -10,6 +11,10 @@ const page = ref(1)
 const pageSize = ref(30)
 const isLoading = ref(false)
 const error = ref<string | null>(null)
+const { itemNames: partNames, loadItems: loadParts } = useCategoryItems('part')
+
+const partTypeName = (part: Pick<Part, 'partId' | 'partType'>) =>
+  part.partType?.trim() || partNames.value[part.partId] || `Part ${part.partId}`
 
 let controller: AbortController | null = null
 
@@ -37,17 +42,18 @@ async function fetchLowStock() {
 }
 
 // refetch on page change, and once on mount
+loadParts()
 watch(page, fetchLowStock, { immediate: true })
 
 // lets a parent refresh the list, e.g. after a quantity update
 defineExpose({ refresh: fetchLowStock })
 
-const columns: TableColumn<Part>[] = [
+const columns = computed<TableColumn<Part>[]>(() => [
   { accessorKey: 'brand', header: 'Brand' },
-  { accessorKey: 'partType', header: 'Part Type' },
+  { id: 'partType', header: 'Part Type', accessorFn: (row) => partTypeName(row) },
   { id: 'quantity', header: 'Qty', accessorFn: (row) => row.quantity ?? 0 },
   { accessorKey: 'model', header: 'Model' },
-]
+])
 </script>
 
 <template>

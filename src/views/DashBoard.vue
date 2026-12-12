@@ -20,12 +20,16 @@ import {
   type Part,
 } from '@/api/partPriceApi'
 import { useBrands } from '@/composables/useBrands'
+import { useCategoryItems } from '@/composables/useCategoryItems'
 
 ChartJS.register(ArcElement, CategoryScale, LinearScale, BarElement, Tooltip, Legend)
 
 const brandColors = ['#171717', '#2563eb', '#16a34a', '#d97706', '#9333ea', '#0891b2']
 const { brands: availableBrands, loadBrands } = useBrands()
-const screenPartId = 1
+const { items: partItems, loadItems: loadParts } = useCategoryItems('part')
+const screenPartId = computed(
+  () => partItems.value.find((part) => part.name.trim().toLowerCase() === 'screen')?.index ?? 1,
+)
 
 const chartRows = ref<BrandQuantity[]>([])
 const selectedBrand = ref('')
@@ -176,7 +180,7 @@ async function loadQuantities() {
   try {
     const rowsByBrand = await Promise.all(
       availableBrands.value.map(({ name }) =>
-        getQuantitiesByBrand({ brand: name, partId: screenPartId }),
+        getQuantitiesByBrand({ brand: name, partId: screenPartId.value }),
       ),
     )
     chartRows.value = rowsByBrand.flat()
@@ -189,6 +193,7 @@ async function loadQuantities() {
 
 async function loadDashboard() {
   await loadBrands()
+  await loadParts()
   if (!selectedBrand.value && availableBrands.value.length) {
     selectedBrand.value = availableBrands.value[0].name
   }

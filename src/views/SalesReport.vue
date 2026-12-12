@@ -33,13 +33,25 @@ const weeklyAverages = ref<AverageSalePerWeek[]>([])
 const yearlyTotals = ref<TotalSalesPerYear[]>([])
 const analyticsLoading = ref(false)
 const analyticsError = ref('')
+const latestWeeklyAverage = computed(() =>
+  [...weeklyAverages.value]
+    .filter((summary) => !Number.isNaN(new Date(summary.weekStart).getTime()))
+    .sort((a, b) => new Date(b.weekStart).getTime() - new Date(a.weekStart).getTime())[0],
+)
 const currentWeekAverage = computed(() => {
   const now = new Date()
-  return weeklyAverages.value.find((summary) => {
+  const current = weeklyAverages.value.find((summary) => {
     const start = new Date(summary.weekStart)
     const end = new Date(summary.weekEnd)
-    return !Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime()) && now >= start && now <= end
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return false
+
+    // API weekEnd values are often date-only or midnight. Treat the end date as
+    // inclusive so a valid week is not hidden after the end timestamp.
+    if (/^\d{4}-\d{2}-\d{2}$/.test(summary.weekEnd)) end.setHours(23, 59, 59, 999)
+    return now >= start && now <= end
   })
+
+  return current ?? latestWeeklyAverage.value
 })
 let controller: AbortController | null = null
 
@@ -358,7 +370,7 @@ async function deleteReport(record: SalesReportRecord) {
             <span class="font-semibold text-default">Average: {{ formatMoney(Number(currentWeekAverage.averageSale)) }}</span>
           </div>
         </div>
-        <p v-else-if="!analyticsLoading" class="text-sm text-muted">No current-week average available.</p>
+        <p v-else-if="!analyticsLoading" class="text-sm text-muted">No weekly average available.</p>
       </section>
     </div>
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { exportParts, searchParts, updatePartDetails, type Part } from '@/api/partPriceApi'
+import { deletePart, exportParts, searchParts, updatePartDetails, type Part } from '@/api/partPriceApi'
 import LabelPrintPopUp from '@/components/LabelPrintPopUp.vue'
 import AddPartPopUp from '@/components/AddPartPopUp.vue'
 import type { TableColumn } from '@nuxt/ui'
@@ -78,6 +78,7 @@ const editForm = ref({
   retailPrice: '',
 })
 const savingPartId = ref<number | null>(null)
+const deletingPartId = ref<number | null>(null)
 const keyOf = (p: Part) => `${p.brandId}-${p.modelId}-${p.partId}`
 const formatRetailPrice = (price?: number) =>
   price == null
@@ -98,6 +99,10 @@ const formatEditDate = (value?: string) => {
     hourCycle: 'h23',
   }).format(date)
 }
+const partTypeName = (part: Pick<Part, 'partId' | 'partType'>) =>
+  part.partType?.trim() ||
+  partNames.value[part.partId] ||
+  `Part ${part.partId}`
 const currentQty = (p: Part) => edits.value[p.id] ?? p.quantity ?? 0
 const isDirty = (p: Part) =>
   edits.value[p.id] !== undefined && edits.value[p.id] !== (p.quantity ?? 0)
@@ -186,7 +191,7 @@ async function savePartEdit(part: Part) {
     modelId: part.modelId,
     brandId,
     partId: part.partId,
-    partType: part.partType ?? partNames.value[part.partId] ?? '',
+    partType: partTypeName(part),
     brand,
     quantity: part.quantity ?? 0,
     retailPrice,
@@ -209,6 +214,28 @@ async function savePartEdit(part: Part) {
     toast.add({ title: 'Failed to update part', description: String(message), color: 'error' })
   } finally {
     savingPartId.value = null
+  }
+}
+
+async function removePart(part: Part) {
+  if (deletingPartId.value !== null) return
+
+  const partName = part.name?.trim() || partTypeName(part)
+  if (!window.confirm(`Remove ${partName} from the parts list?`)) return
+
+  deletingPartId.value = part.id
+  try {
+    await deletePart(part._id ?? String(part.id))
+    rows.value = rows.value.filter((row) => row.id !== part.id)
+    total.value = Math.max(0, total.value - 1)
+    toast.add({ title: 'Part removed', color: 'success' })
+  } catch (e) {
+    const message = axios.isAxiosError(e)
+      ? (e.response?.data?.message ?? e.message)
+      : 'Could not remove part'
+    toast.add({ title: 'Failed to remove part', description: String(message), color: 'error' })
+  } finally {
+    deletingPartId.value = null
   }
 }
 
@@ -285,7 +312,11 @@ const columns = computed<TableColumn<Part>[]>(() => [
   // { accessorKey: 'id', header: 'Product ID' },
   { accessorKey: 'brand', header: 'Brand' },
   { accessorKey: 'name', header: 'Name' },
-  { accessorKey: 'partType', header: 'Part Name' },
+  {
+    id: 'partType',
+    header: 'Part Name',
+    accessorFn: (row) => partTypeName(row),
+  },
   {
     id: 'quantity', // use id (not accessorKey) when accessorFn is used
     header: 'Quantity',
@@ -622,6 +653,17 @@ watch(
               size="xs"
               aria-label="Print label"
               @click="printLabel(row.original)"
+            />
+            <UButton
+              icon="i-lucide-trash-2"
+              color="error"
+              variant="outline"
+              size="xs"
+              aria-label="Remove part"
+              title="Remove part"
+              :loading="deletingPartId === row.original.id"
+              :disabled="editingPartId !== null || deletingPartId !== null"
+              @click="removePart(row.original)"
             />
           </div>
         </template>

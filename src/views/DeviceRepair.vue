@@ -2,6 +2,7 @@
 import { getGroupedParts, type GroupedPartGroup } from '@/api/partPriceApi'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useBrands } from '@/composables/useBrands'
+import { useCategoryItems } from '@/composables/useCategoryItems'
 import AppleIcon from '@/components/icons/AppleIcon.vue'
 import SamsungIcon from '@/components/icons/SamsungIcon.vue'
 import OppoIcon from '@/components/icons/OppoIcon.vue'
@@ -9,12 +10,16 @@ import OppoIcon from '@/components/icons/OppoIcon.vue'
 const groups = ref<GroupedPartGroup[]>([])
 const selectedBrand = ref('All')
 const { brands, loadBrands } = useBrands()
+const { itemNames: partNames, loadItems: loadParts } = useCategoryItems('part')
 const searchQuery = ref('')
 const loading = ref(true)
 const error = ref('')
 const page = ref(1)
 const pageSize = ref(9)
 let requestController: AbortController | undefined
+
+const partTypeName = (part: { partId: number; partType: string }) =>
+  part.partType?.trim() || partNames.value[part.partId] || `Part ${part.partId}`
 
 const brandItems = computed(() => [
   { label: 'All brands', value: 'All' },
@@ -38,7 +43,7 @@ const filteredGroups = computed(() => {
         group.parent.model,
         group.parent.name,
         group.parent.code,
-        ...group.parts.map((part) => part.partType),
+        ...group.parts.map((part) => partTypeName(part)),
       ]
         .join(' ')
         .toLowerCase()
@@ -95,6 +100,7 @@ async function loadGroupedParts() {
 
 onMounted(() => {
   loadBrands()
+  loadParts()
   loadGroupedParts()
 })
 onBeforeUnmount(() => requestController?.abort())
@@ -191,8 +197,8 @@ onBeforeUnmount(() => requestController?.abort())
             class="flex items-center justify-between gap-3 py-1"
           >
             <div class="flex min-w-0 flex-1 items-center justify-between gap-3">
-              <p class="truncate text-sm font-medium" :title="part.partType">
-                {{ part.partType }}
+              <p class="truncate text-sm font-medium" :title="partTypeName(part)">
+                {{ partTypeName(part) }}
               </p>
               <span
                 class="flex shrink-0 items-center gap-3 rounded-sm px-1.5 py-1 text-[10px]"

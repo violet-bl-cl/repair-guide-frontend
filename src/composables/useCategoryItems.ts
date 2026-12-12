@@ -28,8 +28,10 @@ export function useCategoryItems(kind: CategoryKind) {
   return {
     items,
     itemOptions: computed(() => items.value.map((item) => ({ label: item.name, value: item.name }))),
-    itemIdOptions: computed(() => items.value.map((item) => ({ label: item.name, value: item.id }))),
-    itemNames: computed<Record<number, string>>(() => Object.fromEntries(items.value.map((item) => [item.id, item.name]))),
+    itemIdOptions: computed(() => items.value.map((item) => ({ label: item.name, value: item.index }))),
+    itemNames: computed<Record<number, string>>(() =>
+      Object.fromEntries(items.value.map((item) => [item.index, item.name])),
+    ),
     loadItems: (force = false) => loadCategoryItems(kind, force),
   }
 }
