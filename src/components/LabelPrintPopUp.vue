@@ -169,7 +169,7 @@
 </template>
 <script setup lang="ts">
 import type { Part } from '@/api/partPriceApi'
-import { computed, ref, watch } from 'vue'
+import { computed, reactive, ref, watch, watchEffect } from 'vue'
 
 const props = defineProps<{ currentPart: Part | null }>()
 const open = defineModel<boolean>('open', { default: false })
@@ -193,22 +193,9 @@ function fillForm(part: Part | null) {
   form.code = barcode.value
 }
 
-// Refill each time the panel opens or a different part is selected
-watch(
-  [() => props.currentPart, open],
-  ([part, isOpen]) => {
-    if (isOpen) {
-      fillForm(part)
-      form.copies = 1
-    }
-  },
-  { immediate: true },
-)
-
-import { onBeforeUnmount, reactive, watchEffect } from 'vue'
 import type { LabelForm } from './../hooks/labelSetup'
 import { buildLabelBytes, renderLabel, MAX_TEXT, MIN_TEXT } from './../hooks/labelRender'
-import { BlePrinter } from './../hooks/bluetoothPrinter'
+import { sharedBlePrinter } from './../hooks/bluetoothPrinter'
 
 type State = 'idle' | 'connecting' | 'connected' | 'printing'
 
@@ -228,10 +215,23 @@ const form = reactive<LabelForm>({
   invert: false,
 })
 
-const printer = new BlePrinter()
-const state = ref<State>('idle')
+const printer = sharedBlePrinter
+const state = ref<State>(printer.connected ? 'connected' : 'idle')
 const message = ref('')
 const isError = ref(false)
+
+// Refill each time the panel opens or a different part is selected.
+watch(
+  [() => props.currentPart, open],
+  ([part, isOpen]) => {
+    if (isOpen) {
+      fillForm(part)
+      form.copies = 1
+      state.value = printer.connected ? 'connected' : 'idle'
+    }
+  },
+  { immediate: true },
+)
 
 const hasCode = computed(() => form.code.trim().length > 0)
 
@@ -292,6 +292,5 @@ function disconnect() {
   say('')
 }
 
-onBeforeUnmount(() => printer.disconnect())
 </script>
 <style lang="scss"></style>

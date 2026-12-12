@@ -104,35 +104,83 @@ async function deleteBrand() {
 </script>
 
 <template>
-  <USlideover v-model:open="open" side="right" :ui="{ overlay: 'z-[1000]', content: 'z-[1001]', body: 'p-4 sm:p-6' }" title="Category settings" description="Manage brands, parts, and issues available in forms.">
+  <USlideover
+    v-model:open="open"
+    side="right"
+    :ui="{ overlay: 'z-[1000]', content: 'z-[1001]', body: 'p-4 sm:p-6' }"
+    title="Category settings"
+    description="Manage brands, parts, and issues available in forms."
+  >
     <template #body>
-      <div class="space-y-4">
-        <section class="space-y-3 rounded-md border border-default p-4">
-          <h2 class="text-sm font-semibold">Add brand</h2>
-          <UInput v-model="newBrandName" placeholder="Brand name" class="w-full" @keyup.enter="addBrand" />
-          <UButton label="Add brand" icon="i-lucide-plus" color="neutral" variant="outline" :loading="saving" :disabled="!newBrandName.trim() || saving" @click="addBrand" />
+      <div class="space-y-5">
+        <div class="rounded-md bg-elevated px-3 py-2 text-xs text-muted">
+          Add new options or remove existing ones used throughout the app.
+        </div>
+
+        <section class="rounded-md border border-default bg-default p-4">
+          <div class="mb-4 flex items-center justify-between gap-3">
+            <div>
+              <h2 class="text-sm font-semibold">Brands</h2>
+              <p class="text-xs text-muted">{{ brands.length }} available</p>
+            </div>
+            <UIcon name="i-lucide-tag" class="size-4 text-muted" />
+          </div>
+          <div class="space-y-3">
+            <div class="space-y-2">
+              <p class="text-xs font-medium">Add brand</p>
+              <UInput v-model="newBrandName" placeholder="Enter brand name" class="w-full" @keyup.enter="addBrand" />
+              <UButton label="Add brand" icon="i-lucide-plus" color="neutral" variant="outline" class="w-full justify-center" :loading="saving" :disabled="!newBrandName.trim() || saving" @click="addBrand" />
+            </div>
+            <div class="border-t border-default pt-3 space-y-2">
+              <p class="text-xs font-medium">Remove brand</p>
+              <USelect v-model="selectedBrandId" :items="brandItems" value-key="value" placeholder="Select a brand" class="w-full" :ui="{ content: 'z-[1100]' }" />
+              <UButton label="Remove selected brand" icon="i-lucide-trash-2" color="error" variant="outline" class="w-full justify-center" :loading="removing" :disabled="selectedBrandId === undefined || removing" @click="deleteBrand" />
+            </div>
+          </div>
         </section>
 
-        <section class="space-y-3 rounded-md border border-default p-4">
-          <h2 class="text-sm font-semibold">Remove brand</h2>
-          <USelect v-model="selectedBrandId" :items="brandItems" value-key="value" placeholder="Select a brand to remove" class="w-full" :ui="{ content: 'z-[1100]' }" />
-          <UButton label="Remove selected brand" icon="i-lucide-trash-2" color="error" variant="outline" :loading="removing" :disabled="selectedBrandId === undefined || removing" @click="deleteBrand" />
+        <section class="rounded-md border border-default bg-default p-4">
+          <div class="mb-4 flex items-center justify-between gap-3">
+            <div>
+              <h2 class="text-sm font-semibold">Parts</h2>
+              <p class="text-xs text-muted">{{ parts.length }} available</p>
+            </div>
+            <UIcon name="i-lucide-wrench" class="size-4 text-muted" />
+          </div>
+          <div class="space-y-3">
+            <div class="space-y-2">
+              <p class="text-xs font-medium">Add part</p>
+              <UInput v-model="newPartName" placeholder="Enter part name" class="w-full" @keyup.enter="addCategory('part', newPartName, () => newPartName = '')" />
+              <UButton label="Add part" icon="i-lucide-plus" color="neutral" variant="outline" class="w-full justify-center" :loading="saving" :disabled="!newPartName.trim() || saving" @click="addCategory('part', newPartName, () => newPartName = '')" />
+            </div>
+            <div class="border-t border-default pt-3 space-y-2">
+              <p class="text-xs font-medium">Remove part</p>
+              <USelect v-model="selectedPartId" :items="partItems" value-key="value" placeholder="Select a part" class="w-full" :ui="{ content: 'z-[1100]' }" />
+              <UButton label="Remove selected part" icon="i-lucide-trash-2" color="error" variant="outline" class="w-full justify-center" :loading="removing" :disabled="selectedPartId === undefined || removing" @click="deleteCategory('part')" />
+            </div>
+          </div>
         </section>
 
-        <section class="space-y-3 rounded-md border border-default p-4">
-          <h2 class="text-sm font-semibold">Manage parts</h2>
-          <UInput v-model="newPartName" placeholder="Part name" class="w-full" @keyup.enter="addCategory('part', newPartName, () => newPartName = '')" />
-          <UButton label="Add part" icon="i-lucide-plus" color="neutral" variant="outline" :loading="saving" :disabled="!newPartName.trim() || saving" @click="addCategory('part', newPartName, () => newPartName = '')" />
-          <USelect v-model="selectedPartId" :items="partItems" value-key="value" placeholder="Select a part to remove" class="w-full" :ui="{ content: 'z-[1100]' }" />
-          <UButton label="Remove selected part" icon="i-lucide-trash-2" color="error" variant="outline" :loading="removing" :disabled="selectedPartId === undefined || removing" @click="deleteCategory('part')" />
-        </section>
-
-        <section class="space-y-3 rounded-md border border-default p-4">
-          <h2 class="text-sm font-semibold">Manage issues</h2>
-          <UInput v-model="newIssueName" placeholder="Issue name" class="w-full" @keyup.enter="addCategory('issue', newIssueName, () => newIssueName = '')" />
-          <UButton label="Add issue" icon="i-lucide-plus" color="neutral" variant="outline" :loading="saving" :disabled="!newIssueName.trim() || saving" @click="addCategory('issue', newIssueName, () => newIssueName = '')" />
-          <USelect v-model="selectedIssueId" :items="issueItems" value-key="value" placeholder="Select an issue to remove" class="w-full" :ui="{ content: 'z-[1100]' }" />
-          <UButton label="Remove selected issue" icon="i-lucide-trash-2" color="error" variant="outline" :loading="removing" :disabled="selectedIssueId === undefined || removing" @click="deleteCategory('issue')" />
+        <section class="rounded-md border border-default bg-default p-4">
+          <div class="mb-4 flex items-center justify-between gap-3">
+            <div>
+              <h2 class="text-sm font-semibold">Issues</h2>
+              <p class="text-xs text-muted">{{ issues.length }} available</p>
+            </div>
+            <UIcon name="i-lucide-circle-alert" class="size-4 text-muted" />
+          </div>
+          <div class="space-y-3">
+            <div class="space-y-2">
+              <p class="text-xs font-medium">Add issue</p>
+              <UInput v-model="newIssueName" placeholder="Enter issue name" class="w-full" @keyup.enter="addCategory('issue', newIssueName, () => newIssueName = '')" />
+              <UButton label="Add issue" icon="i-lucide-plus" color="neutral" variant="outline" class="w-full justify-center" :loading="saving" :disabled="!newIssueName.trim() || saving" @click="addCategory('issue', newIssueName, () => newIssueName = '')" />
+            </div>
+            <div class="border-t border-default pt-3 space-y-2">
+              <p class="text-xs font-medium">Remove issue</p>
+              <USelect v-model="selectedIssueId" :items="issueItems" value-key="value" placeholder="Select an issue" class="w-full" :ui="{ content: 'z-[1100]' }" />
+              <UButton label="Remove selected issue" icon="i-lucide-trash-2" color="error" variant="outline" class="w-full justify-center" :loading="removing" :disabled="selectedIssueId === undefined || removing" @click="deleteCategory('issue')" />
+            </div>
+          </div>
         </section>
       </div>
     </template>

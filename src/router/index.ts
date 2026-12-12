@@ -1,7 +1,6 @@
 import DevicePartList from '@/views/DevicePartList.vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import DeviceRepair from '../views/DeviceRepair.vue'
-import DeviceScanner from '../views/DeviceScan.vue'
 import DashBoard from '@/views/DashBoard.vue'
 import RepairServices from '@/views/RepairServices.vue'
 import GeneralCustomerList from '@/views/GeneralCustomerList.vue'
@@ -21,11 +20,6 @@ const router = createRouter({
       path: '/part-repair',
       name: 'repair',
       component: DeviceRepair,
-    },
-    {
-      path: '/part-scan',
-      name: 'device-scanner',
-      component: DeviceScanner,
     },
     {
       path: '/part-list',

@@ -3,12 +3,14 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuth } from './auth/useAuth'
 import BrandSettingsSlideover from '@/components/BrandSettingsSlideover.vue'
+import DeviceScanner from '@/views/DeviceScan.vue'
 
 const { isAuthenticated, profile, loadProfile, logout } = useAuth()
 const route = useRoute()
 
 const sidebarOpen = ref(true)
 const brandSettingsOpen = ref(false)
+const scannerOpen = ref(false)
 const localDateTime = ref('')
 let clockInterval: ReturnType<typeof setInterval> | undefined
 
@@ -23,15 +25,14 @@ const menus = computed(() => [
   { label: 'Management', icon: 'i-lucide-database-search', to: '/part-list' },
 ])
 
-const utilityMenus = computed(() => [
-  { label: 'Scanner', icon: 'i-lucide-scan-qr-code', to: '/part-scan' },
-])
-
 watch(
   isAuthenticated,
   (authenticated) => {
     if (authenticated) sidebarOpen.value = true
-    else brandSettingsOpen.value = false
+    else {
+      brandSettingsOpen.value = false
+      scannerOpen.value = false
+    }
   },
   { immediate: true },
 )
@@ -81,6 +82,7 @@ onBeforeUnmount(() => {
         v-model:open="sidebarOpen"
         collapsible="icon"
         rail
+        class="app-sidebar"
         :ui="{
           root: 'dark',
           container: 'h-full',
@@ -101,7 +103,6 @@ onBeforeUnmount(() => {
               v-if="sidebarOpen"
               class="portal-badge relative truncate rounded-md bg-neutral-800 px-3 py-1.5 font-normal text-white"
             >
-              <span class="portal-dot" aria-hidden="true" />
               Web Portal <span class="ml-1 text-[10px] text-neutral-300">v1.0</span>
             </span>
           </RouterLink>
@@ -120,11 +121,15 @@ onBeforeUnmount(() => {
           <div class="flex w-full min-w-0 flex-col gap-2">
             <div class="border-t border-neutral-800 pt-2">
               <p v-if="sidebarOpen" class="px-2 pb-1 text-xs font-semibold text-muted">Utilities</p>
-              <UNavigationMenu
-                :key="sidebarOpen ? 'utilities-expanded' : 'utilities-collapsed'"
-                :items="utilityMenus"
-                orientation="vertical"
-                :ui="{ link: 'p-1.5 overflow-hidden' }"
+              <UButton
+                icon="i-lucide-scan-qr-code"
+                :label="sidebarOpen ? 'Scanner' : undefined"
+                color="neutral"
+                variant="outline"
+                :square="!sidebarOpen"
+                class="scanner-trigger w-full justify-start p-1.5"
+                :aria-label="sidebarOpen ? undefined : 'Scanner'"
+                @click="scannerOpen = true"
               />
               <UButton
                 icon="i-lucide-settings-2"
@@ -183,6 +188,17 @@ onBeforeUnmount(() => {
         </main>
       </div>
       <BrandSettingsSlideover v-model:open="brandSettingsOpen" />
+      <USlideover
+        v-model:open="scannerOpen"
+        side="right"
+        title="Device scanner"
+        description="Scan a part barcode to find or update its inventory record."
+        :ui="{ overlay: 'z-[1000]', content: 'z-[1001]', body: 'p-4 sm:p-6' }"
+      >
+        <template #body>
+          <DeviceScanner />
+        </template>
+      </USlideover>
       </div>
 
       <main v-else key="public-shell" class="h-dvh overflow-auto">
@@ -210,40 +226,19 @@ onBeforeUnmount(() => {
   transform: translateY(8px);
 }
 
+.report-fade-enter-active,
+.report-fade-leave-active {
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.report-fade-enter-from,
+.report-fade-leave-to {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
 .portal-badge {
   overflow: visible;
 }
 
-.portal-dot {
-  position: absolute;
-  top: -3px;
-  left: -3px;
-  width: 2px;
-  height: 2px;
-  border-radius: 9999px;
-  background: #fff;
-  box-shadow: 0 0 3px 1px rgba(255, 255, 255, 0.8);
-  pointer-events: none;
-  animation: portal-dot-orbit 4s linear infinite;
-}
-
-@keyframes portal-dot-orbit {
-  0%,
-  100% {
-    top: -3px;
-    left: -3px;
-  }
-  25% {
-    top: -3px;
-    left: calc(100% - 3px);
-  }
-  50% {
-    top: calc(100% - 3px);
-    left: calc(100% - 3px);
-  }
-  75% {
-    top: calc(100% - 3px);
-    left: -3px;
-  }
-}
 </style>

@@ -469,7 +469,7 @@ async function createCustomer() {
 </script>
 
 <template>
-  <section class="flex h-[calc(100dvh-6rem)] min-h-0 flex-col gap-4">
+  <section class="mobile-page-shell flex h-[calc(100dvh-6rem)] min-h-0 flex-col gap-4">
     <header class="flex shrink-0 flex-wrap items-center justify-between gap-3">
       <div>
         <h1 class="text-xl font-semibold">General customers</h1>
@@ -581,46 +581,49 @@ async function createCustomer() {
           />
         </div>
 
-        <p v-if="reportError" class="mt-3 text-xs text-red-600">{{ reportError }}</p>
-        <p v-else-if="!reportLoading && reportRows.length === 0" class="mt-3 text-xs text-muted">
-          No report data.
-        </p>
-        <div v-else class="flex min-h-0 flex-1 flex-col">
-          <div class="relative h-44 shrink-0 sm:h-52 lg:h-44">
-            <Pie
-              v-if="reportRows.length"
-              :key="reportTab"
-              :data="reportChartData"
-              :options="reportChartOptions"
-            />
-            <div
-              v-else-if="reportLoading"
-              class="absolute inset-0 flex items-center justify-center"
-            >
-              <UIcon name="i-lucide-loader-circle" class="size-6 animate-spin text-primary" />
-            </div>
-          </div>
-          <ul class="mt-2 min-h-0 space-y-1 overflow-y-auto text-xs">
-            <li
-              v-for="(row, index) in reportRows"
-              :key="`${row.issues}-${index}`"
-              class="flex items-center justify-between gap-2"
-            >
-              <span class="flex min-w-0 items-center gap-2">
-                <span
-                  class="size-2.5 shrink-0 rounded-full"
-                  :style="{ backgroundColor: reportPalette[index % reportPalette.length] }"
+        <Transition name="report-fade" mode="out-in">
+          <div :key="reportTab" class="flex min-h-0 flex-1 flex-col">
+            <p v-if="reportError" class="mt-3 text-xs text-red-600">{{ reportError }}</p>
+            <p v-else-if="!reportLoading && reportRows.length === 0" class="mt-3 text-xs text-muted">
+              No report data.
+            </p>
+            <template v-else>
+              <div class="relative h-44 shrink-0 sm:h-52 lg:h-44">
+                <Pie
+                  v-if="reportRows.length"
+                  :data="reportChartData"
+                  :options="reportChartOptions"
                 />
-                <span class="truncate" :title="row.issues">{{ row.issues || 'Unspecified' }}</span>
-              </span>
-              <span class="shrink-0 tabular-nums text-muted">{{ row.total }}</span>
-            </li>
-          </ul>
-        </div>
+                <div
+                  v-else-if="reportLoading"
+                  class="absolute inset-0 flex items-center justify-center"
+                >
+                  <UIcon name="i-lucide-loader-circle" class="size-6 animate-spin text-primary" />
+                </div>
+              </div>
+              <ul class="mt-2 min-h-0 space-y-1 overflow-y-auto text-xs">
+                <li
+                  v-for="(row, index) in reportRows"
+                  :key="`${row.issues}-${index}`"
+                  class="flex items-center justify-between gap-2"
+                >
+                  <span class="flex min-w-0 items-center gap-2">
+                    <span
+                      class="size-2.5 shrink-0 rounded-full"
+                      :style="{ backgroundColor: reportPalette[index % reportPalette.length] }"
+                    />
+                    <span class="truncate" :title="row.issues">{{ row.issues || 'Unspecified' }}</span>
+                  </span>
+                  <span class="shrink-0 tabular-nums text-muted">{{ row.total }}</span>
+                </li>
+              </ul>
+            </template>
+          </div>
+        </Transition>
       </aside>
 
       <div
-        class="relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-md border border-default bg-default"
+        class="mobile-data-panel relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-md border border-default bg-default"
       >
         <div class="h-full min-h-0 overflow-auto">
           <table class="w-full min-w-[1200px] text-left text-sm">

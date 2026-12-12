@@ -385,8 +385,15 @@ button {
   cursor: pointer;
 }
 button.primary {
-  background: #16a34a;
-  border-color: #16a34a;
+  background: #fff;
+  border-color: #000;
+  color: #000;
+}
+button:hover:not(:disabled),
+button:focus-visible,
+button:active:not(:disabled) {
+  background: #000;
+  border-color: #000;
   color: #fff;
 }
 .result {

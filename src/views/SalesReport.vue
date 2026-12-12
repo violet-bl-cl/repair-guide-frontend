@@ -8,11 +8,13 @@ import {
   getAverageSalePerWeek,
   getSalesReports,
   getTotalSalesPerYear,
+  getWeekdayPercentages,
   removeSalesReport,
   updateSalesReport,
   type SalesReport as SalesReportRecord,
   type AverageSalePerWeek,
   type TotalSalesPerYear,
+  type WeekdayPercentages,
 } from '@/api/salesReportApi'
 
 const toast = useToast()
@@ -31,6 +33,7 @@ const saving = ref(false)
 const editingId = ref<number | null>(null)
 const weeklyAverages = ref<AverageSalePerWeek[]>([])
 const yearlyTotals = ref<TotalSalesPerYear[]>([])
+const weekdayPercentages = ref<WeekdayPercentages | null>(null)
 const analyticsLoading = ref(false)
 const analyticsError = ref('')
 const latestWeeklyAverage = computed(() =>
@@ -220,12 +223,14 @@ async function loadAnalytics() {
   analyticsLoading.value = true
   analyticsError.value = ''
   try {
-    const [weekly, yearly] = await Promise.all([
+    const [weekly, yearly, weekdays] = await Promise.all([
       getAverageSalePerWeek(),
       getTotalSalesPerYear(),
+      getWeekdayPercentages(),
     ])
     weeklyAverages.value = weekly ?? []
     yearlyTotals.value = yearly ?? []
+    weekdayPercentages.value = weekdays ?? null
   } catch {
     analyticsError.value = 'Could not load sales totals and weekly averages.'
   } finally {
@@ -319,7 +324,7 @@ async function deleteReport(record: SalesReportRecord) {
 </script>
 
 <template>
-  <section class="flex h-[calc(100dvh-6rem)] min-h-0 flex-col gap-4">
+  <section class="mobile-page-shell flex h-[calc(100dvh-6rem)] min-h-0 flex-col gap-4">
     <header class="flex shrink-0 flex-wrap items-center justify-between gap-3">
       <div>
         <h1 class="text-xl font-semibold">Sales report</h1>
@@ -334,7 +339,7 @@ async function deleteReport(record: SalesReportRecord) {
     <UAlert v-if="error" class="shrink-0" color="error" variant="subtle" :title="error" />
     <UAlert v-if="analyticsError" class="shrink-0" color="error" variant="subtle" :title="analyticsError" />
 
-    <div class="grid shrink-0 gap-3 lg:grid-cols-2">
+    <div class="grid shrink-0 gap-3 lg:grid-cols-3">
       <section class="rounded-md border border-default bg-default p-4">
         <div class="mb-3 flex items-center justify-between gap-2">
           <div>
@@ -371,6 +376,36 @@ async function deleteReport(record: SalesReportRecord) {
           </div>
         </div>
         <p v-else-if="!analyticsLoading" class="text-sm text-muted">No weekly average available.</p>
+      </section>
+
+      <section class="rounded-md border border-default bg-default p-4">
+        <div class="mb-3 flex items-center justify-between gap-2">
+          <div>
+            <h2 class="font-semibold">Sales by weekday</h2>
+            <p class="text-xs text-muted">Weekly sales amount and percentage.</p>
+          </div>
+          <UIcon v-if="analyticsLoading" name="i-lucide-loader-circle" class="size-5 animate-spin text-primary" />
+        </div>
+        <div v-if="weekdayPercentages" class="space-y-2 border-t border-default pt-2 text-sm">
+          <div class="flex items-center justify-between gap-3">
+            <span class="font-medium">Total sales</span>
+            <span class="font-semibold tabular-nums">{{ formatMoney(Number(weekdayPercentages.amount ?? weekdayPercentages.Amount)) }}</span>
+          </div>
+          <div
+            v-for="weekday in weekdayPercentages.weekdays"
+            :key="weekday.day"
+            class="flex items-center justify-between gap-3 text-xs"
+          >
+            <span>{{ weekday.day }}</span>
+            <span class="text-muted">{{ formatMoney(Number(weekday.totalAmount)) }} · {{ weekday.percentage }}%</span>
+          </div>
+          <div class="border-t border-default pt-2 text-xs">
+            <span class="text-muted">Highest selling day: </span>
+            <span class="font-semibold">{{ weekdayPercentages.highestSellingDay.day }}</span>
+            <span class="text-muted"> ({{ weekdayPercentages.highestSellingDay.percentage }}%)</span>
+          </div>
+        </div>
+        <p v-else-if="!analyticsLoading" class="text-sm text-muted">No weekday sales available.</p>
       </section>
     </div>
 

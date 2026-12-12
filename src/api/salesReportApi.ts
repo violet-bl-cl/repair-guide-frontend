@@ -43,6 +43,20 @@ export type TotalSalesPerYear = {
   salesCount: number
 }
 
+export type WeekdayPercentage = {
+  day: string
+  totalAmount: string
+  salesCount: number
+  percentage: number
+}
+
+export type WeekdayPercentages = {
+  amount?: string
+  Amount?: string
+  highestSellingDay: WeekdayPercentage
+  weekdays: WeekdayPercentage[]
+}
+
 export async function getSalesReports(params: {
   page: number
   pageSize: number
@@ -78,5 +92,10 @@ export async function getAverageSalePerWeek(signal?: AbortSignal): Promise<Avera
 
 export async function getTotalSalesPerYear(signal?: AbortSignal): Promise<TotalSalesPerYear[]> {
   const { data } = await apiClient.get<TotalSalesPerYear[]>('/sales/total-per-year', { signal })
+  return data
+}
+
+export async function getWeekdayPercentages(signal?: AbortSignal): Promise<WeekdayPercentages> {
+  const { data } = await apiClient.get<WeekdayPercentages>('/sales/weekday-percentages', { signal })
   return data
 }

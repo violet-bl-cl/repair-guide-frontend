@@ -107,7 +107,7 @@ onBeforeUnmount(() => requestController?.abort())
 </script>
 
 <template>
-  <div class="-mt-4 -mb-4 flex h-[calc(100dvh-6rem)] min-h-0 flex-col gap-2 overflow-hidden p-4">
+  <div class="mobile-page-shell -mt-4 -mb-4 flex h-[calc(100dvh-6rem)] min-h-0 flex-col gap-2 overflow-hidden p-4">
     <header
       class="sticky top-0 z-10 flex flex-col gap-2 border-b border-default bg-default/95 py-1 backdrop-blur sm:flex-row sm:items-center sm:justify-between"
     >

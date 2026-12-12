@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { SalesReport } from '@/api/salesReportApi'
-import { BlePrinter } from '@/hooks/bluetoothPrinter'
+import { sharedBlePrinter } from '@/hooks/bluetoothPrinter'
 import { buildSalesLabelBytes, renderSalesLabel } from '@/hooks/salesLabelRender'
 import type { SalesLabelForm } from '@/hooks/salesLabelSetup'
-import { onBeforeUnmount, reactive, ref, watch, watchEffect } from 'vue'
+import { reactive, ref, watch, watchEffect } from 'vue'
 
 type PrinterState = 'idle' | 'connecting' | 'connected' | 'printing'
 
@@ -23,7 +23,7 @@ const form = reactive<SalesLabelForm>({
   copies: 1,
   chunk: 100,
 })
-const printer = new BlePrinter()
+const printer = sharedBlePrinter
 
 function formatDate(value?: string) {
   if (!value) return '—'
@@ -48,7 +48,10 @@ function fillForm(report: SalesReport | null) {
 }
 
 watch([() => props.report, open], ([report, isOpen]) => {
-  if (isOpen) fillForm(report)
+  if (isOpen) {
+    fillForm(report)
+    state.value = printer.connected ? 'connected' : 'idle'
+  }
 }, { immediate: true })
 
 watchEffect(() => {
@@ -99,7 +102,6 @@ function disconnect() {
   statusMessage.value = ''
 }
 
-onBeforeUnmount(() => printer.disconnect())
 </script>
 
 <template>

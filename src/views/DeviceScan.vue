@@ -215,11 +215,22 @@ async function updateQuantity(): Promise<void> {
   width: 100%;
   margin-top: 16px;
   padding: 10px 12px;
-  border: 1px solid #2563eb;
+  border: 1px solid #000;
   border-radius: 8px;
-  background: #2563eb;
-  color: #fff;
+  background: #fff;
+  color: #000;
   cursor: pointer;
+}
+
+.quantity-controls button:hover:not(:disabled),
+.quantity-controls button:focus-visible,
+.quantity-controls button:active:not(:disabled),
+.export-button:hover:not(:disabled),
+.export-button:focus-visible,
+.export-button:active:not(:disabled) {
+  background: #000;
+  border-color: #000;
+  color: #fff;
 }
 
 .export-button:disabled {

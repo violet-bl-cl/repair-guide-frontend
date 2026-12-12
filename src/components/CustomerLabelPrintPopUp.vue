@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { GeneralCustomer } from '@/api/generalCustomerApi'
-import { BlePrinter } from '@/hooks/bluetoothPrinter'
+import { sharedBlePrinter } from '@/hooks/bluetoothPrinter'
 import { buildCustomerLabelBytes, renderCustomerLabel } from '@/hooks/customerLabelRender'
 import type { CustomerLabelForm } from '@/hooks/customerLabelSetup'
-import { onBeforeUnmount, onMounted, reactive, ref, watch, watchEffect } from 'vue'
+import { onMounted, reactive, ref, watch, watchEffect } from 'vue'
 
 type PrinterState = 'idle' | 'connecting' | 'connected' | 'printing'
 
@@ -31,7 +31,7 @@ const logoError = ref('')
 const logoImage = ref<HTMLImageElement | null>(null)
 const preview = ref<HTMLCanvasElement | null>(null)
 const warnings = ref<string[]>([])
-const printer = new BlePrinter()
+const printer = sharedBlePrinter
 
 function formatCreatedDate(customer: GeneralCustomer) {
   const value = customer.createdTime ?? customer.createdDate ?? customer.customer.createdTime
@@ -61,7 +61,10 @@ function fillForm(customer: GeneralCustomer | null) {
 watch(
   [() => props.customer, open],
   ([customer, isOpen]) => {
-    if (isOpen) fillForm(customer)
+    if (isOpen) {
+      fillForm(customer)
+      state.value = printer.connected ? 'connected' : 'idle'
+    }
   },
   { immediate: true },
 )
@@ -137,7 +140,6 @@ function disconnect() {
   statusIsError.value = false
 }
 
-onBeforeUnmount(() => printer.disconnect())
 </script>
 
 <template>

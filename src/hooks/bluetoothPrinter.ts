@@ -34,6 +34,10 @@ export class BlePrinter {
     }
 
     this.onDisconnect = onDisconnect
+    if (this.connected) {
+      return this.device?.name || 'printer'
+    }
+
     const device = await navigator.bluetooth.requestDevice({
       // Show every nearby BLE device so the printer is never hidden by a wrong name filter.
       acceptAllDevices: true,
@@ -107,3 +111,7 @@ export class BlePrinter {
     this.onDisconnect?.()
   }
 }
+
+// Keep one printer connection for the whole app so print popups can be
+// opened and closed without requiring the device picker again.
+export const sharedBlePrinter = new BlePrinter()

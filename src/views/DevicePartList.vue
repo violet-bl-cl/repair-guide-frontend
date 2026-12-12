@@ -403,7 +403,7 @@ watch(
 </script>
 
 <template>
-  <div class="flex h-[calc(100dvh-5.5rem)] min-h-0 flex-col overflow-hidden p-3">
+  <div class="mobile-page-shell flex h-[calc(100dvh-5.5rem)] min-h-0 flex-col overflow-hidden p-3">
     <div class="flex flex-wrap items-center gap-2 m-3">
       <USelect
         v-model="search.brand"

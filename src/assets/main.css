@@ -26,6 +26,88 @@ body {
   overflow: hidden;
 }
 
+/* Shared monochrome controls: white surfaces, black text, black interaction state. */
+button[data-slot='base'],
+a[data-slot='base'],
+[data-slot='base'][role='button'] {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border-color: #000000 !important;
+}
+
+button[data-slot='base']:hover:not(:disabled),
+button[data-slot='base']:focus-visible,
+button[data-slot='base']:active:not(:disabled),
+a[data-slot='base']:hover,
+a[data-slot='base']:focus-visible,
+[data-slot='base'][data-state='open'],
+[data-slot='base'][aria-expanded='true'] {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border-color: #000000 !important;
+}
+
+button[data-slot='base']:disabled {
+  background-color: #ffffff !important;
+  color: #737373 !important;
+  border-color: #d4d4d4 !important;
+}
+
+[data-slot='content'] {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border-color: #000000 !important;
+}
+
+[data-slot='item']:hover,
+[data-slot='item'][data-highlighted],
+[data-slot='item'][data-state='checked'] {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+}
+
+[role='tab'][aria-selected='true'] {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+}
+
+/* Keep the navigation sidebar on its existing dark theme. */
+.app-sidebar button[data-slot='base'],
+.app-sidebar a[data-slot='base'],
+.app-sidebar [data-slot='base'][role='button'] {
+  background-color: transparent !important;
+  color: #e5e5e5 !important;
+  border-color: transparent !important;
+}
+
+.app-sidebar button[data-slot='base']:hover:not(:disabled),
+.app-sidebar button[data-slot='base']:focus-visible,
+.app-sidebar button[data-slot='base']:active:not(:disabled),
+.app-sidebar a[data-slot='base']:hover,
+.app-sidebar a[data-slot='base']:focus-visible,
+.app-sidebar [data-slot='base'][data-state='open'],
+.app-sidebar [data-slot='base'][aria-expanded='true'] {
+  background-color: #262626 !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+}
+
+.app-sidebar [data-slot='link'],
+.app-sidebar [data-slot='childLink'] {
+  background-color: transparent !important;
+  color: #e5e5e5 !important;
+}
+
+.app-sidebar [data-slot='link']:hover,
+.app-sidebar [data-slot='link']:focus-visible,
+.app-sidebar [data-slot='link'][aria-current='page'],
+.app-sidebar [data-slot='childLink']:hover,
+.app-sidebar [data-slot='childLink']:focus-visible,
+.app-sidebar [data-slot='childLink'][aria-current='page'] {
+  background-color: #262626 !important;
+  color: #ffffff !important;
+}
+
 @media (max-width: 500px) {
   body {
     width: 100%;
@@ -50,5 +132,35 @@ body {
       flex-direction: column;
       width: calc(100% - 65px);
     }
+  }
+}
+
+@media (max-width: 640px) {
+  #app > div > .flex.min-w-0.flex-1 > main {
+    padding: 0.5rem !important;
+  }
+
+  .mobile-page-shell {
+    height: auto !important;
+    min-height: calc(100dvh - 4rem) !important;
+    overflow: visible !important;
+  }
+
+  .mobile-page-shell > .mobile-data-panel,
+  .mobile-page-shell > .relative {
+    min-height: 26rem;
+    flex: none;
+  }
+
+  .mobile-page-shell form {
+    width: 100%;
+  }
+
+  .mobile-page-shell table {
+    font-size: 0.75rem;
+  }
+
+  .mobile-page-shell footer {
+    padding-bottom: 0.75rem;
   }
 }
