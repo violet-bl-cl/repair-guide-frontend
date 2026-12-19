@@ -294,8 +294,34 @@ async function saveReport() {
   }
   try {
     if (editingId.value == null) {
-      await addSalesReport(payload)
+      const createdReport = await addSalesReport(payload)
       toast.add({ title: 'Sales report added', color: 'success' })
+
+      const createdSalesId = recordId(createdReport)
+      if (createdSalesId == null) {
+        toast.add({
+          title: 'Sales report was added, but it could not be emailed',
+          description: 'The API did not return a sales ID.',
+          color: 'warning',
+        })
+      } else {
+        emailingReportId.value = createdSalesId
+        try {
+          await sendSalesReport(createdSalesId)
+          toast.add({ title: 'Sales report emailed', color: 'success' })
+        } catch (emailError) {
+          const message = axios.isAxiosError(emailError)
+            ? (emailError.response?.data?.message ?? emailError.message)
+            : 'Request failed'
+          toast.add({
+            title: 'Sales report was added, but email failed',
+            description: String(message),
+            color: 'warning',
+          })
+        } finally {
+          emailingReportId.value = null
+        }
+      }
     } else {
       await updateSalesReport(editingId.value, payload)
       toast.add({ title: 'Sales report updated', color: 'success' })
