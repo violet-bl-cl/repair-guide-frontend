@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   updateGeneralCustomer,
+  type AdditionalDevice,
   type ContactHistory,
   type GeneralCustomer,
   type PaymentHistory,
@@ -39,6 +40,14 @@ const deviceTypeOptions = computed(() => [
   ...new Set([...generalCustomerDeviceTypes, form.deviceType].filter(Boolean)),
 ])
 const issueTags = computed(() => issueItems.value.length ? issueItems.value.map((item) => item.name) : commonGeneralCustomerIssues)
+const additionalDevicesInvalid = computed(() => form.additionalDevices.some((device) =>
+  !device.deviceType.trim() ||
+  !device.deviceModel.trim() ||
+  !device.brand.trim() ||
+  !device.issues.trim() ||
+  !Number.isFinite(Number(device.amount)) ||
+  Number(device.amount) < 0,
+))
 
 loadBrands()
 loadIssues()
@@ -56,6 +65,7 @@ const form = reactive({
   serviceCharge: 0,
   paymentHistories: [] as (PaymentHistory & { payedDate: string })[],
   contactHistories: [] as (ContactHistory & { contactDate: string })[],
+  additionalDevices: [] as (Omit<AdditionalDevice, 'pickedDates'> & { pickedDates: string })[],
 })
 
 function toLocalDateTime(value?: string) {
@@ -77,6 +87,7 @@ function loadCustomer(customer: GeneralCustomer) {
   const details = customer.customer as Partial<GeneralCustomer['customer']> | undefined
   const payments = Array.isArray(details?.paymentHistories) ? details.paymentHistories : []
   const contacts = Array.isArray(customer.contactHistories) ? customer.contactHistories : []
+  const additionalDevices = Array.isArray(details?.additionalDevices) ? details.additionalDevices : []
 
   form.customerName = String(details?.customerName ?? '')
   form.phoneNumber = String(details?.phoneNumber ?? '')
@@ -96,6 +107,14 @@ function loadCustomer(customer: GeneralCustomer) {
     notes: String(contact.notes ?? ''),
     contactDate: toLocalDateTime(contact.contactDate),
   }))
+  form.additionalDevices = additionalDevices.map((device) => ({
+    deviceType: String(device.deviceType ?? ''),
+    deviceModel: String(device.deviceModel ?? ''),
+    brand: String(device.brand ?? ''),
+    issues: String(device.issues ?? ''),
+    pickedDates: toLocalDateTime(device.pickedDates),
+    amount: Number(device.amount) || 0,
+  }))
 }
 
 watch(
@@ -112,6 +131,17 @@ function addPayment() {
 
 function addContact() {
   form.contactHistories.push({ notes: '', contactDate: '' })
+}
+
+function addAdditionalDevice() {
+  form.additionalDevices.push({
+    deviceType: '',
+    deviceModel: '',
+    brand: '',
+    issues: '',
+    pickedDates: '',
+    amount: 0,
+  })
 }
 
 function appendIssueTag(tag: string) {
@@ -142,6 +172,14 @@ async function saveChanges() {
         paymentHistories: form.paymentHistories.map((payment) => ({
           deposit: Number(payment.deposit),
           ...(payment.payedDate ? { payedDate: toIsoDateTime(payment.payedDate) } : {}),
+        })),
+        additionalDevices: form.additionalDevices.map((device) => ({
+          deviceType: device.deviceType.trim(),
+          deviceModel: device.deviceModel.trim(),
+          brand: device.brand.trim(),
+          issues: device.issues.trim(),
+          ...(device.pickedDates ? { pickedDates: toIsoDateTime(device.pickedDates) } : {}),
+          amount: Number(device.amount),
         })),
       },
       serviceCharge: Number(form.serviceCharge),
@@ -263,6 +301,61 @@ async function saveChanges() {
         </section>
 
         <section class="space-y-3 border-t border-default pt-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold">Additional devices</h2>
+              <p class="text-xs text-muted">Add or update extra devices for this job.</p>
+            </div>
+            <UButton
+              type="button"
+              size="xs"
+              icon="i-lucide-plus"
+              label="Add device"
+              color="neutral"
+              variant="outline"
+              @click="addAdditionalDevice"
+            />
+          </div>
+          <div
+            v-for="(device, index) in form.additionalDevices"
+            :key="index"
+            class="rounded-md border border-default p-3"
+          >
+            <div class="mb-3 flex items-center justify-between gap-2">
+              <h3 class="text-sm font-medium">Device {{ index + 1 }}</h3>
+              <UButton
+                type="button"
+                icon="i-lucide-trash-2"
+                color="error"
+                variant="ghost"
+                aria-label="Remove additional device"
+                @click="form.additionalDevices.splice(index, 1)"
+              />
+            </div>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <UFormField label="Device type" required>
+                <USelect v-model="device.deviceType" :items="deviceTypeOptions" required class="w-full" :ui="{ content: 'z-[1100]' }" />
+              </UFormField>
+              <UFormField label="Device model" required>
+                <UInput v-model="device.deviceModel" required class="w-full" />
+              </UFormField>
+              <UFormField label="Brand" required>
+                <USelect v-model="device.brand" :items="brandOptions" required class="w-full" :ui="{ content: 'z-[1100]' }" />
+              </UFormField>
+              <UFormField label="Amount" required>
+                <UInput v-model.number="device.amount" type="number" min="0" step="0.01" required class="w-full" />
+              </UFormField>
+              <UFormField label="Issues" required class="sm:col-span-2">
+                <UTextarea v-model="device.issues" required class="w-full" />
+              </UFormField>
+              <UFormField label="Picked date">
+                <UInput v-model="device.pickedDates" type="datetime-local" class="w-full" />
+              </UFormField>
+            </div>
+          </div>
+        </section>
+
+        <section class="space-y-3 border-t border-default pt-4">
           <div class="flex items-center justify-between">
             <h2 class="text-sm font-semibold">Payment histories</h2>
             <UButton
@@ -356,7 +449,8 @@ async function saveChanges() {
             !form.brand?.trim() ||
             form.serviceCharge < 0 ||
             form.paymentHistories.some((payment) => Number(payment.deposit) < 0) ||
-            form.contactHistories.some((contact) => !contact.notes?.trim())
+            form.contactHistories.some((contact) => !contact.notes?.trim()) ||
+            additionalDevicesInvalid
           "
           @click="saveChanges"
         />

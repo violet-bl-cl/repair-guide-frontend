@@ -15,6 +15,7 @@ import {
   getGeneralCustomers,
   removeGeneralCustomer,
   type ContactHistory,
+  type AdditionalDevice,
   type GeneralCustomerReport,
   type GeneralCustomer,
   type PaymentHistory,
@@ -136,11 +137,29 @@ const createCustomerValidationMessages = computed(() => {
   if (form.contactHistories.some((contact) => !contact.notes.trim())) {
     messages.push('Enter notes for each contact history.')
   }
+  if (form.additionalDevices.some((device) =>
+    !device.deviceType.trim() ||
+    !device.deviceModel.trim() ||
+    !device.brand.trim() ||
+    !device.issues.trim() ||
+    !Number.isFinite(Number(device.amount)) ||
+    Number(device.amount) < 0,
+  )) {
+    messages.push('Complete every additional device and use a non-negative amount.')
+  }
   return messages
 })
 
 const newPayment = (): PaymentHistory & { payedDate: string } => ({ deposit: 0, payedDate: '' })
 const newContact = (): ContactHistory & { contactDate: string } => ({ notes: '', contactDate: '' })
+const newAdditionalDevice = (): AdditionalDevice => ({
+  deviceType: '',
+  deviceModel: '',
+  brand: '',
+  issues: '',
+  pickedDates: '',
+  amount: 0,
+})
 
 function appendIssueTag(tag: string) {
   const issues = form.issues
@@ -171,6 +190,7 @@ const form = reactive({
   serviceCharge: 0,
   paymentHistories: [] as (PaymentHistory & { payedDate: string })[],
   contactHistories: [] as (ContactHistory & { contactDate: string })[],
+  additionalDevices: [] as AdditionalDevice[],
 })
 
 async function loadCustomers() {
@@ -387,6 +407,7 @@ function resetForm() {
   form.serviceCharge = 0
   form.paymentHistories = []
   form.contactHistories = []
+  form.additionalDevices = []
 }
 
 function updatePhoneNumber(value: string | number) {
@@ -436,6 +457,20 @@ async function createCustomer() {
                 ...(payment.payedDate
                   ? { payedDate: new Date(payment.payedDate).toISOString() }
                   : {}),
+              })),
+            }
+          : {}),
+        ...(form.additionalDevices.length
+          ? {
+              additionalDevices: form.additionalDevices.map((device) => ({
+                deviceType: device.deviceType.trim(),
+                deviceModel: device.deviceModel.trim(),
+                brand: device.brand.trim(),
+                issues: device.issues.trim(),
+                ...(device.pickedDates
+                  ? { pickedDates: new Date(device.pickedDates).toISOString() }
+                  : {}),
+                amount: Number(device.amount),
               })),
             }
           : {}),
@@ -840,7 +875,6 @@ async function createCustomer() {
                   <UTextarea
                     id="add-customer-issues"
                     v-model="form.issues"
-                    required
                     class="w-full"
                   />
                 </UFormField>
@@ -859,6 +893,86 @@ async function createCustomer() {
                 <UInput v-model="form.pickedDates" type="datetime-local" class="w-full" />
               </UFormField>
               <UCheckbox v-model="form.pickedUp" label="Picked up" class="self-end pb-2" />
+            </div>
+          </section>
+
+          <section class="space-y-3 border-t border-default pt-4">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-semibold">Additional devices</h2>
+                <p class="text-xs text-muted">Add any extra devices included in this job.</p>
+              </div>
+              <UButton
+                type="button"
+                size="xs"
+                icon="i-lucide-plus"
+                label="Add device"
+                color="neutral"
+                variant="outline"
+                @click="form.additionalDevices.push(newAdditionalDevice())"
+              />
+            </div>
+            <div
+              v-for="(device, index) in form.additionalDevices"
+              :key="index"
+              class="rounded-md border border-default p-3"
+            >
+              <div class="mb-3 flex items-center justify-between gap-2">
+                <h3 class="text-sm font-medium">Device {{ index + 1 }}</h3>
+                <UButton
+                  type="button"
+                  icon="i-lucide-trash-2"
+                  color="error"
+                  variant="ghost"
+                  aria-label="Remove additional device"
+                  @click="form.additionalDevices.splice(index, 1)"
+                />
+              </div>
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <UFormField label="Device type" required>
+                  <USelect
+                    v-model="device.deviceType"
+                    :items="deviceTypeOptions"
+                    placeholder="Select device type"
+                    required
+                    class="w-full"
+                    :ui="{ content: 'z-[1100]' }"
+                  />
+                </UFormField>
+                <UFormField label="Device model" required>
+                  <UInput v-model="device.deviceModel" required class="w-full" />
+                </UFormField>
+                <UFormField label="Brand" required>
+                  <USelect
+                    v-model="device.brand"
+                    :items="brandOptions"
+                    placeholder="Select brand"
+                    required
+                    class="w-full"
+                    :ui="{ content: 'z-[1100]' }"
+                  />
+                </UFormField>
+                <UFormField label="Amount" required>
+                  <UInput
+                    v-model.number="device.amount"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    required
+                    class="w-full"
+                  />
+                </UFormField>
+                <UFormField label="Issues" required class="sm:col-span-2">
+                  <UTextarea v-model="device.issues" required class="w-full" />
+                </UFormField>
+                <UFormField label="Picked date">
+                  <UInput
+                    v-model="device.pickedDates"
+                    type="datetime-local"
+                    class="w-full"
+                  />
+                </UFormField>
+              </div>
             </div>
           </section>
 

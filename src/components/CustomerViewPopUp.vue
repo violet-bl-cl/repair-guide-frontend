@@ -166,6 +166,44 @@ const createdDate = (record: GeneralCustomer) =>
 
         <section class="rounded-sm border border-default p-3">
           <div class="mb-2 flex items-center justify-between gap-3">
+            <h3 class="text-sm font-semibold">Additional devices</h3>
+            <span class="text-xs text-muted">
+              {{ customer.customer.additionalDevices?.length ?? 0 }} device(s)
+            </span>
+          </div>
+          <p v-if="!customer.customer.additionalDevices?.length" class="text-sm text-muted">
+            No additional devices
+          </p>
+          <div v-else class="space-y-3">
+            <article
+              v-for="(device, index) in customer.customer.additionalDevices"
+              :key="index"
+              class="rounded-sm border border-default p-3"
+            >
+              <div class="mb-2 flex items-center justify-between gap-3">
+                <h4 class="text-sm font-medium">Device {{ index + 1 }}</h4>
+                <span class="font-semibold tabular-nums">{{ formatMoney(device.amount) }}</span>
+              </div>
+              <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+                <dt class="text-muted">Type</dt>
+                <dd class="text-right">{{ device.deviceType || '—' }}</dd>
+                <dt class="text-muted">Model</dt>
+                <dd class="text-right">{{ device.deviceModel || '—' }}</dd>
+                <dt class="text-muted">Brand</dt>
+                <dd class="text-right">{{ device.brand || '—' }}</dd>
+                <dt class="text-muted">Picked date</dt>
+                <dd class="text-right">{{ formatDate(device.pickedDates) }}</dd>
+              </dl>
+              <div class="mt-2 border-t border-default pt-2">
+                <p class="text-xs font-semibold text-muted">Issues</p>
+                <p class="mt-1 whitespace-pre-wrap text-sm">{{ device.issues || '—' }}</p>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="rounded-sm border border-default p-3">
+          <div class="mb-2 flex items-center justify-between gap-3">
             <h3 class="text-sm font-semibold">Contact histories</h3>
             <span class="text-xs text-muted"
               >{{ customer.contactHistories?.length ?? 0 }} contact(s)</span

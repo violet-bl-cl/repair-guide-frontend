@@ -57,6 +57,13 @@ export type WeekdayPercentages = {
   weekdays: WeekdayPercentage[]
 }
 
+export type BusyStatus = {
+  status: string
+  thresholdPercentage: number
+  highestSellingDay: WeekdayPercentage
+  totalAmount: string
+}
+
 export async function getSalesReports(params: {
   page: number
   pageSize: number
@@ -97,5 +104,10 @@ export async function getTotalSalesPerYear(signal?: AbortSignal): Promise<TotalS
 
 export async function getWeekdayPercentages(signal?: AbortSignal): Promise<WeekdayPercentages> {
   const { data } = await apiClient.get<WeekdayPercentages>('/sales/weekday-percentages', { signal })
+  return data
+}
+
+export async function getBusyStatus(signal?: AbortSignal): Promise<BusyStatus> {
+  const { data } = await apiClient.get<BusyStatus>('/sales/busy-status', { signal })
   return data
 }

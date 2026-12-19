@@ -5,6 +5,7 @@ import { useAuth } from './auth/useAuth'
 import BrandSettingsSlideover from '@/components/BrandSettingsSlideover.vue'
 import EmailSettingsSlideover from '@/components/EmailSettingsSlideover.vue'
 import DeviceScanner from '@/views/DeviceScan.vue'
+import { getBusyStatus } from '@/api/salesReportApi'
 
 const { isAuthenticated, profile, loadProfile, logout } = useAuth()
 const route = useRoute()
@@ -13,13 +14,12 @@ const sidebarOpen = ref(true)
 const brandSettingsOpen = ref(false)
 const emailSettingsOpen = ref(false)
 const scannerOpen = ref(false)
+const busyStatusMessage = ref('Status: Checking…')
 const timeMessage = ref('Time: 00:00')
 const dateMessage = ref('Date: 00/00/0000')
-const welcomeMessages = computed(() => [timeMessage.value, dateMessage.value])
-const welcomeIndex = ref(0)
 const localDateTime = ref('')
 let clockInterval: ReturnType<typeof setInterval> | undefined
-let welcomeInterval: ReturnType<typeof setInterval> | undefined
+let busyStatusInterval: ReturnType<typeof setInterval> | undefined
 
 const menus = computed(() => [
   { label: 'Dashboard', icon: 'i-lucide-house', to: '/' },
@@ -69,18 +69,26 @@ function updateLocalDateTime() {
   localDateTime.value = `${timeMessage.value} | ${dateMessage.value}`
 }
 
+async function updateBusyStatus() {
+  try {
+    const result = await getBusyStatus()
+    busyStatusMessage.value = `Status: ${result.status.toLowerCase() === 'busy' ? 'Busy' : 'Not busy'}`
+  } catch {
+    busyStatusMessage.value = 'Status: Not busy'
+  }
+}
+
 onMounted(() => {
   loadProfile()
   updateLocalDateTime()
+  updateBusyStatus()
   clockInterval = setInterval(updateLocalDateTime, 60_000)
-  welcomeInterval = setInterval(() => {
-    welcomeIndex.value = (welcomeIndex.value + 1) % welcomeMessages.value.length
-  }, 3_500)
+  busyStatusInterval = setInterval(updateBusyStatus, 60_000)
 })
 
 onBeforeUnmount(() => {
   if (clockInterval) clearInterval(clockInterval)
-  if (welcomeInterval) clearInterval(welcomeInterval)
+  if (busyStatusInterval) clearInterval(busyStatusInterval)
 })
 </script>
 
@@ -202,10 +210,10 @@ onBeforeUnmount(() => {
             >
               <Transition name="welcome-fade" mode="out-in">
                 <span
-                  :key="welcomeMessages[welcomeIndex]"
+                  :key="busyStatusMessage"
                   class="truncate text-sm font-medium text-muted sm:text-base"
                 >
-                  {{ welcomeMessages[welcomeIndex] }}
+                  {{ busyStatusMessage }}
                 </span>
               </Transition>
             </div>

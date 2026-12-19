@@ -11,6 +11,15 @@ export type ContactHistory = {
   contactDate?: string
 }
 
+export type AdditionalDevice = {
+  deviceType: string
+  deviceModel: string
+  brand: string
+  issues: string
+  pickedDates?: string
+  amount: number
+}
+
 export type GeneralCustomerReport = {
   issues: string
   total: number
@@ -42,6 +51,7 @@ export type GeneralCustomer = {
     isFullyPaid?: boolean
     remainingPayment?: number
     paymentHistories?: PaymentHistory[]
+    additionalDevices?: AdditionalDevice[]
   }
   contactHistories?: ContactHistory[]
 }

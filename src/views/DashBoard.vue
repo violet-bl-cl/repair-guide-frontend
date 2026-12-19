@@ -30,8 +30,10 @@ const { items: partItems, loadItems: loadParts } = useCategoryItems('part')
 const screenPartId = computed(
   () => partItems.value.find((part) => part.name.trim().toLowerCase() === 'screen')?.index ?? 1,
 )
+const screenPartIds = computed(() => [...new Set([screenPartId.value, 15, 16, 17])])
 
 const chartRows = ref<BrandQuantity[]>([])
+const pieRows = ref<BrandQuantity[]>([])
 const selectedBrand = ref('')
 const loading = ref(true)
 const error = ref('')
@@ -60,7 +62,7 @@ const selectedBrandColor = computed(
   () => brandDefinitions.value.find((brand) => brand.name === selectedBrand.value)?.color,
 )
 const selectedBrandRows = computed(() =>
-  chartRows.value.filter(
+  pieRows.value.filter(
     (row) => row.brand.trim().toLowerCase() === selectedBrand.value.trim().toLowerCase(),
   ),
 )
@@ -180,10 +182,21 @@ async function loadQuantities() {
   try {
     const rowsByBrand = await Promise.all(
       availableBrands.value.map(({ name }) =>
-        getQuantitiesByBrand({ brand: name, partId: screenPartId.value }),
+        Promise.all(
+          screenPartIds.value.map((partId) => getQuantitiesByBrand({ brand: name, partId })),
+        ),
       ),
     )
-    chartRows.value = rowsByBrand.flat()
+    chartRows.value = rowsByBrand.map((brandRows) => brandRows[0] ?? []).flat()
+
+    const mergedRows = new Map<string, BrandQuantity>()
+    rowsByBrand.flat(2).forEach((row) => {
+      const key = `${row.brand.trim().toLowerCase()}|${row.name.trim().toLowerCase()}`
+      const existing = mergedRows.get(key)
+      if (existing) existing.quantity += Number(row.quantity) || 0
+      else mergedRows.set(key, { ...row, quantity: Number(row.quantity) || 0 })
+    })
+    pieRows.value = [...mergedRows.values()]
   } catch {
     error.value = 'Could not load brand quantities.'
   } finally {
