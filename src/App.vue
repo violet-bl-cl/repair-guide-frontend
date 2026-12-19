@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuth } from './auth/useAuth'
 import BrandSettingsSlideover from '@/components/BrandSettingsSlideover.vue'
+import EmailSettingsSlideover from '@/components/EmailSettingsSlideover.vue'
 import DeviceScanner from '@/views/DeviceScan.vue'
 
 const { isAuthenticated, profile, loadProfile, logout } = useAuth()
@@ -10,6 +11,7 @@ const route = useRoute()
 
 const sidebarOpen = ref(true)
 const brandSettingsOpen = ref(false)
+const emailSettingsOpen = ref(false)
 const scannerOpen = ref(false)
 const timeMessage = ref('Time: 00:00')
 const dateMessage = ref('Date: 00/00/0000')
@@ -26,7 +28,6 @@ const menus = computed(() => [
   { label: 'Customers', icon: 'i-lucide-users-round', to: '/customer-list' },
   { label: 'Requests', icon: 'i-lucide-clipboard-list', to: '/request-list' },
   { label: 'Sales report', icon: 'i-lucide-chart-no-axes-combined', to: '/sales-report' },
-  // { label: 'SCR Customers', icon: 'i-lucide-users-round', to: '/customer-list' },
   { label: 'Management', icon: 'i-lucide-database-search', to: '/part-list' },
 ])
 
@@ -36,6 +37,7 @@ watch(
     if (authenticated) sidebarOpen.value = true
     else {
       brandSettingsOpen.value = false
+      emailSettingsOpen.value = false
       scannerOpen.value = false
     }
   },
@@ -45,6 +47,7 @@ watch(
 function handleLogout() {
   sidebarOpen.value = true
   brandSettingsOpen.value = false
+  emailSettingsOpen.value = false
   logout()
 }
 
@@ -145,6 +148,16 @@ onBeforeUnmount(() => {
                   @click="scannerOpen = true"
                 />
                 <UButton
+                  icon="i-lucide-mail"
+                  :label="sidebarOpen ? 'Email' : undefined"
+                  color="neutral"
+                  variant="ghost"
+                  :square="!sidebarOpen"
+                  class="w-full justify-start p-1.5"
+                  :aria-label="sidebarOpen ? undefined : 'Email'"
+                  @click="emailSettingsOpen = true"
+                />
+                <UButton
                   icon="i-lucide-settings-2"
                   label="Settings"
                   color="neutral"
@@ -215,6 +228,7 @@ onBeforeUnmount(() => {
           </main>
         </div>
         <BrandSettingsSlideover v-model:open="brandSettingsOpen" />
+        <EmailSettingsSlideover v-model:open="emailSettingsOpen" />
         <USlideover
           v-model:open="scannerOpen"
           side="right"

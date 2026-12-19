@@ -2,7 +2,9 @@ import { clearSession, getToken } from '@/auth/authStorage'
 import axios from 'axios'
 
 export const apiClient = axios.create({
-  baseURL: 'https://repair-guide-backend.vercel.app',
+  baseURL: import.meta.env.DEV
+    ? 'http://localhost:3060/'
+    : 'https://repair-guide-backend.vercel.app',
   headers: {
     'Content-Type': 'application/json',
   },

@@ -3,6 +3,7 @@ import axios from 'axios'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useToast } from '@nuxt/ui/runtime/composables/useToast.js'
 import SalesLabelPrintPopUp from '@/components/SalesLabelPrintPopUp.vue'
+import { sendSalesReport } from '@/api/emailApi'
 import {
   addSalesReport,
   getAverageSalePerWeek,
@@ -30,6 +31,7 @@ const labelOpen = ref(false)
 const selectedReport = ref<SalesReportRecord | null>(null)
 const downloading = ref(false)
 const saving = ref(false)
+const emailingReportId = ref<number | null>(null)
 const editingId = ref<number | null>(null)
 const weeklyAverages = ref<AverageSalePerWeek[]>([])
 const yearlyTotals = ref<TotalSalesPerYear[]>([])
@@ -321,6 +323,24 @@ async function deleteReport(record: SalesReportRecord) {
     toast.add({ title: 'Could not delete sales report', description: String(message), color: 'error' })
   }
 }
+
+async function emailReport(record: SalesReportRecord) {
+  const id = recordId(record)
+  if (id == null || emailingReportId.value !== null) return
+
+  emailingReportId.value = id
+  try {
+    await sendSalesReport(id)
+    toast.add({ title: 'Sales report emailed', color: 'success' })
+  } catch (sendError) {
+    const message = axios.isAxiosError(sendError)
+      ? (sendError.response?.data?.message ?? sendError.message)
+      : 'Request failed'
+    toast.add({ title: 'Could not email sales report', description: String(message), color: 'error' })
+  } finally {
+    emailingReportId.value = null
+  }
+}
 </script>
 
 <template>
@@ -420,7 +440,7 @@ async function deleteReport(record: SalesReportRecord) {
               <td class="px-3 py-3 tabular-nums text-neutral-500 dark:text-neutral-400">{{ formatMoney(Number(record.report.efpos.amount)) }}</td>
               <td class="px-3 py-3 tabular-nums text-neutral-500 dark:text-neutral-400">{{ formatMoney(Number(record.report.cash.amount)) }}</td>
               <td class="px-3 py-3 text-right text-base font-bold tabular-nums">{{ formatMoney(Number(record.report.total.amount)) }}</td>
-              <td class="px-3 py-3"><div class="flex gap-1"><UButton icon="i-lucide-eye" color="neutral" variant="outline" aria-label="View sales report" @click="openView(record)" /><UButton icon="i-lucide-printer" color="neutral" variant="outline" aria-label="Print sales label" @click="openLabelPrinter(record)" /><UButton icon="i-lucide-pencil" color="neutral" variant="outline" aria-label="Edit sales report" @click="openEdit(record)" /><UButton icon="i-lucide-trash-2" color="error" variant="outline" aria-label="Delete sales report" @click="deleteReport(record)" /></div></td>
+              <td class="px-3 py-3"><div class="flex gap-1"><UButton icon="i-lucide-eye" color="neutral" variant="outline" aria-label="View sales report" @click="openView(record)" /><UButton icon="i-lucide-printer" color="neutral" variant="outline" aria-label="Print sales label" @click="openLabelPrinter(record)" /><UButton icon="i-lucide-mail" color="neutral" variant="outline" aria-label="Email sales report" :loading="emailingReportId === recordId(record)" :disabled="emailingReportId !== null" @click="emailReport(record)" /><UButton icon="i-lucide-pencil" color="neutral" variant="outline" aria-label="Edit sales report" @click="openEdit(record)" /><UButton icon="i-lucide-trash-2" color="error" variant="outline" aria-label="Delete sales report" @click="deleteReport(record)" /></div></td>
             </tr>
             <tr v-if="!loading && rows.length === 0"><td colspan="6" class="px-3 py-12 text-center text-muted">No sales reports found. Add your first report to get started.</td></tr>
           </tbody>
