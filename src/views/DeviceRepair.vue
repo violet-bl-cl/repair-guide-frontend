@@ -202,8 +202,20 @@ onBeforeUnmount(() => requestController?.abort())
               </p>
               <span
                 class="flex shrink-0 items-center gap-3 rounded-sm px-1.5 py-1 text-[10px]"
-                :class="part.quantity > 0 ? 'text-green-700' : 'text-red-600'"
-                :title="part.quantity > 0 ? `${part.quantity} in stock` : 'Out of stock'"
+                :class="
+                  part.quantity <= 0
+                    ? 'text-red-600'
+                    : part.quantity < 3
+                      ? 'text-yellow-600'
+                      : 'text-green-700'
+                "
+                :title="
+                  part.quantity <= 0
+                    ? 'Out of stock'
+                    : part.quantity < 3
+                      ? `${part.quantity} in stock (low stock)`
+                      : `${part.quantity} in stock`
+                "
               >
                 <UIcon
                   :name="part.quantity > 0 ? 'i-lucide-circle-check' : 'i-lucide-circle-x'"

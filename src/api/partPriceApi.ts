@@ -43,6 +43,37 @@ export type BrandQuantity = {
   quantity: number
 }
 
+export type PriorityRestockPart = {
+  id: number
+  year: string
+  brandId: number
+  modelId: number
+  partId: number
+  partType: string
+  brand: string
+  model: string
+  name?: string
+  quantity: number
+  retailPrice: number
+  status: string
+  priority: string
+  customerRepairCount: number
+}
+
+export type PriorityRestockModel = {
+  year: string
+  brandId: number
+  modelId: number
+  model: string
+  parts: PriorityRestockPart[]
+}
+
+export type PriorityRestockBrand = {
+  brand: string
+  models?: PriorityRestockModel[]
+  parts?: PriorityRestockPart[]
+}
+
 export type GroupedPartGroup = {
   parent: {
     code: string
@@ -251,6 +282,11 @@ export async function getLowStockParts(
   signal?: AbortSignal,
 ): Promise<{ data: Part[]; total: number }> {
   const { data } = await apiClient.get('/parts/low-stock', { params, signal })
+  return data
+}
+
+export async function getPriorityRestockParts(): Promise<PriorityRestockBrand[]> {
+  const { data } = await apiClient.get<PriorityRestockBrand[]>('/parts/priority-restock')
   return data
 }
 
