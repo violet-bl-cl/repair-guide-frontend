@@ -212,6 +212,12 @@ button[data-slot='base']:disabled {
     padding: 0.5rem !important;
   }
 
+  #app > div > .flex.min-w-0.flex-1 > main > div,
+  #app > div > .flex.min-w-0.flex-1 > main > div > div {
+    width: 100%;
+    min-width: 0;
+  }
+
   .mobile-page-shell {
     height: auto !important;
     min-height: calc(100dvh - 4rem) !important;
@@ -226,6 +232,11 @@ button[data-slot='base']:disabled {
 
   .mobile-page-shell form {
     width: 100%;
+  }
+
+  .mobile-page-shell form > * {
+    min-width: 0;
+    flex: 1 1 9rem;
   }
 
   .mobile-page-shell table {

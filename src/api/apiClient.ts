@@ -1,5 +1,6 @@
 import { clearSession, getToken } from '@/auth/authStorage'
 import axios from 'axios'
+import router from '@/router'
 
 export const apiClient = axios.create({
   baseURL: import.meta.env.DEV
@@ -24,7 +25,11 @@ apiClient.interceptors.response.use(
 
     if (isUnauthorized && !isLogin) {
       clearSession()
-      window.location.replace('/login')
+      // Keep auth failures inside the SPA. A hard navigation re-runs startup
+      // requests (including dashboard requests) and can look like a reload loop.
+      if (router.currentRoute.value.name !== 'login') {
+        void router.replace({ name: 'login' })
+      }
     }
 
     return Promise.reject(error)

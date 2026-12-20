@@ -504,7 +504,7 @@ async function createCustomer() {
 </script>
 
 <template>
-  <section class="mobile-page-shell flex h-[calc(100dvh-6rem)] min-h-0 flex-col gap-4">
+  <section class="mobile-page-shell flex h-[calc(100dvh-6rem)] min-h-0 w-full min-w-0 max-w-full flex-col gap-4">
     <header class="flex shrink-0 flex-wrap items-center justify-between gap-3">
       <div>
         <h1 class="text-xl font-semibold">General customers</h1>
@@ -576,7 +576,7 @@ async function createCustomer() {
 
     <div class="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row">
       <aside
-        class="flex min-h-[250px] w-full shrink-0 flex-col rounded-md border border-default bg-default p-3 lg:min-h-0 lg:w-1/5"
+        class="flex min-h-[250px] w-full shrink-0 flex-col rounded-md border border-default bg-default p-3 lg:min-h-0 lg:w-1/4 xl:w-1/5"
       >
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0">

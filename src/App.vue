@@ -226,7 +226,7 @@ onBeforeUnmount(() => {
           <main
             class="min-h-0 flex-1 overflow-auto p-4 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
-            <div class="grid min-h-full">
+            <div class="grid min-h-full w-full min-w-0">
               <RouterView v-slot="{ Component, route: currentRoute }">
                 <Transition name="fade">
                   <component :is="Component" :key="currentRoute.fullPath" />

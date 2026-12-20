@@ -102,7 +102,7 @@ function money(value?: number) { return new Intl.NumberFormat('en-NZ', { style: 
 </script>
 
 <template>
-  <section class="mobile-page-shell flex h-[calc(100dvh-6rem)] min-h-0 flex-col gap-4">
+  <section class="mobile-page-shell flex h-[calc(100dvh-6rem)] min-h-0 w-full min-w-0 max-w-full flex-col gap-4">
     <header class="flex shrink-0 flex-wrap items-center justify-between gap-3">
       <div><h1 class="text-xl font-semibold">Requests</h1><p class="mt-1 text-sm text-muted">{{ total }} request records</p></div>
       <div class="flex items-center gap-2"><UButton icon="i-lucide-refresh-cw" color="neutral" variant="outline" aria-label="Refresh requests" :loading="loading" @click="loadRequests" /><UButton label="Add request" icon="i-lucide-user-round-plus" color="neutral" variant="outline" @click="requestAddOpen = true" /></div>
@@ -116,7 +116,7 @@ function money(value?: number) { return new Intl.NumberFormat('en-NZ', { style: 
       <UButton type="submit" icon="i-lucide-search" label="Search" color="neutral" variant="outline" /><UButton type="button" icon="i-lucide-x" label="Clear" color="neutral" variant="outline" @click="clearFilters" />
     </form>
     <div class="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row">
-      <aside class="flex min-h-[250px] w-full shrink-0 flex-col rounded-md border border-default bg-default p-3 lg:min-h-0 lg:w-1/5">
+      <aside class="flex min-h-[250px] w-full shrink-0 flex-col rounded-md border border-default bg-default p-3 lg:min-h-0 lg:w-1/4 xl:w-1/5">
         <div class="flex items-start justify-between gap-2"><div class="min-w-0"><h2 class="text-sm font-semibold">Request Reports</h2><div class="mt-2 flex gap-1 rounded-md bg-elevated p-1" role="tablist" aria-label="Request report period"><button type="button" role="tab" :aria-selected="reportTab === 'monthly'" class="rounded px-2 py-1 text-xs transition-colors" :class="reportTab === 'monthly' ? 'bg-default font-semibold shadow-sm' : 'text-muted hover:text-default'" @click="reportTab = 'monthly'">Monthly</button><button type="button" role="tab" :aria-selected="reportTab === 'weekly'" class="rounded px-2 py-1 text-xs transition-colors" :class="reportTab === 'weekly' ? 'bg-default font-semibold shadow-sm' : 'text-muted hover:text-default'" @click="reportTab = 'weekly'">Weekly</button></div><p class="mt-1 text-xs text-muted">{{ reportTotal }} reported issues</p></div><UButton icon="i-lucide-refresh-cw" color="neutral" variant="ghost" size="xs" aria-label="Refresh request reports" :loading="reportLoading" @click="loadReports" /></div>
         <Transition name="report-fade" mode="out-in">
           <div :key="reportTab" class="flex min-h-0 flex-1 flex-col">
