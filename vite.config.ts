@@ -8,6 +8,16 @@ import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 // https://vite.dev/config/
 export default defineConfig({
+  // Safari on iOS 12 supports ES modules, but not newer syntax such as
+  // optional chaining. Keep the production bundle within Safari 12's syntax.
+  build: {
+    target: 'safari12',
+  },
+  optimizeDeps: {
+    esbuildOptions: {
+      target: 'safari12',
+    },
+  },
   plugins: [
     vue(),
     vueJsx(),

@@ -87,7 +87,7 @@ async function submit() {
 </script>
 
 <template>
-  <div class="relative flex min-h-dvh w-full flex-col overflow-hidden md:h-dvh md:flex-row">
+  <div class="relative flex min-h-screen w-full flex-col overflow-hidden md:h-screen md:flex-row">
     <!-- <div
       aria-hidden="true"
       class="pointer-events-none absolute inset-0 z-0 bg-[url('/inner-background.jpg')] bg-[length:100%_auto] bg-center bg-no-repeat"
@@ -98,7 +98,7 @@ async function submit() {
     /> -->
 
     <div
-      class="relative z-10 flex h-[38dvh] shrink-0 items-end justify-center overflow-hidden md:h-full md:w-[32.5%] md:overflow-visible"
+      class="relative z-10 flex h-[38vh] shrink-0 items-end justify-center overflow-hidden md:h-full md:w-[32.5%] md:overflow-visible"
     >
       <div class="absolute inset-0 flex items-end justify-center">
         <img
@@ -117,7 +117,7 @@ async function submit() {
     </div>
 
     <div
-      class="relative z-10 flex min-h-[62dvh] min-w-0 flex-1 items-center justify-center p-6 md:h-full md:min-h-0"
+      class="relative z-10 flex min-h-[62vh] min-w-0 flex-1 items-center justify-center p-6 md:h-full md:min-h-0"
     >
       <section class="w-full max-w-sm rounded-md p-2 text-black sm:p-4">
         <div class="mb-10 flex items-center gap-4 pb-3 flex items-center">

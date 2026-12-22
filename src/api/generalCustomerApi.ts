@@ -25,6 +25,21 @@ export type GeneralCustomerReport = {
   total: number
 }
 
+export type PopularModelReport = {
+  deviceModel: string
+  deviceType: string
+  retailPrice: string | number
+  repairCounts: number
+  popular: boolean
+}
+
+export type PopularModelsResponse = {
+  report: PopularModelReport[]
+  total: number
+  page: number
+  pageSize: number
+}
+
 export type GeneralCustomer = {
   _id?: string
   id?: number
@@ -100,6 +115,17 @@ export async function getCurrentWeeklyGeneralReport(
     '/generalCustomer/current-week-report',
     { signal },
   )
+  return data
+}
+
+export async function getPopularModelsReport(
+  params: { page: number; pageSize: number },
+  signal?: AbortSignal,
+): Promise<PopularModelsResponse> {
+  const { data } = await apiClient.get<PopularModelsResponse>('/generalCustomer/popular-models', {
+    params,
+    signal,
+  })
   return data
 }
 

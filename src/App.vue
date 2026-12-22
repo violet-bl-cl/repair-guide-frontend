@@ -28,6 +28,7 @@ const menus = computed(() => [
   { label: 'Customers', icon: 'i-lucide-users-round', to: '/customer-list' },
   { label: 'Requests', icon: 'i-lucide-clipboard-list', to: '/request-list' },
   { label: 'Sales report', icon: 'i-lucide-chart-no-axes-combined', to: '/sales-report' },
+  { label: 'Statistics', icon: 'i-lucide-chart-column', to: '/statistics' },
   { label: 'Management', icon: 'i-lucide-database-search', to: '/part-list' },
 ])
 
@@ -98,7 +99,7 @@ onBeforeUnmount(() => {
       <div
         v-if="isAuthenticated && route.name !== 'login' && route.name !== 'not-found'"
         key="authenticated-shell"
-        class="flex h-dvh w-full overflow-hidden"
+        class="app-shell flex h-dvh w-full overflow-hidden"
       >
         <USidebar
           v-model:open="sidebarOpen"
@@ -250,7 +251,7 @@ onBeforeUnmount(() => {
         </USlideover>
       </div>
 
-      <main v-else key="public-shell" class="h-dvh overflow-auto">
+      <main v-else key="public-shell" class="app-public-shell h-dvh overflow-auto">
         <RouterView v-slot="{ Component, route: currentRoute }">
           <Transition name="fade">
             <component :is="Component" :key="currentRoute.fullPath" />

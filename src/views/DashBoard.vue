@@ -179,7 +179,7 @@ onMounted(loadDashboard)
 
 <template>
   <div
-    class="flex min-h-full flex-col items-start gap-3 xl:h-[calc(100dvh-6rem)] xl:min-h-0 xl:flex-row"
+    class="flex min-h-full flex-col items-start gap-3 xl:h-[calc(100vh-6rem)] xl:min-h-0 xl:flex-row"
   >
     <section
       class="min-w-0 w-full rounded-md border border-default bg-default p-4 xl:h-full xl:flex xl:min-h-0 xl:w-0 xl:flex-[3] xl:flex-col xl:overflow-hidden"
