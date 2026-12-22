@@ -17,3 +17,14 @@ export async function updatePrimaryEmail(primaryEmail: string): Promise<EmailSet
 export async function sendSalesReport(salesId: number): Promise<void> {
   await apiClient.post(`/email/sales/${salesId}/report`)
 }
+
+export async function sendLowStockReport(): Promise<void> {
+  await apiClient.post('/email/low-stock-report')
+}
+
+export async function getLowStockReportPdf(): Promise<Blob> {
+  const { data } = await apiClient.get<Blob>('/email/low-stock-report/pdf', {
+    responseType: 'blob',
+  })
+  return data
+}

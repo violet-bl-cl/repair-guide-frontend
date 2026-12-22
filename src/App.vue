@@ -28,6 +28,7 @@ const menus = computed(() => [
   { label: 'Customers', icon: 'i-lucide-users-round', to: '/customer-list' },
   { label: 'Requests', icon: 'i-lucide-clipboard-list', to: '/request-list' },
   { label: 'Sales report', icon: 'i-lucide-chart-no-axes-combined', to: '/sales-report' },
+  { label: 'Warranty report', icon: 'i-lucide-shield-check', to: '/warrenty-report' },
   { label: 'Statistics', icon: 'i-lucide-chart-column', to: '/statistics' },
   { label: 'Management', icon: 'i-lucide-database-search', to: '/part-list' },
 ])

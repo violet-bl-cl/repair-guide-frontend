@@ -29,6 +29,7 @@ import {
 } from '@/constants/generalCustomer'
 import { useBrands } from '@/composables/useBrands'
 import { useCategoryItems } from '@/composables/useCategoryItems'
+import { useDeviceDropdownOptions } from '@/composables/useDeviceDropdownOptions'
 import { formatPhoneNumber } from '@/utils/phoneNumber'
 import axios from 'axios'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
@@ -40,6 +41,7 @@ ChartJS.register(ArcElement, Tooltip, Legend)
 const toast = useToast()
 const { brands, loadBrands } = useBrands()
 const { itemOptions: issueOptions, loadItems: loadIssues } = useCategoryItems('issue')
+const { deviceModelOptions, deviceNameOptions, loadDeviceDropdownOptions } = useDeviceDropdownOptions()
 const customers = ref<GeneralCustomer[]>([])
 const reportRows = ref<GeneralCustomerReport[]>([])
 const reportTab = ref<'monthly' | 'weekly'>('monthly')
@@ -122,6 +124,7 @@ const createCustomerValidationMessages = computed(() => {
   if (!form.phoneNumber.trim()) messages.push('Enter a phone number.')
   if (!form.deviceType.trim()) messages.push('Select a device type.')
   if (!form.deviceModel.trim()) messages.push('Enter a device model.')
+  if (!form.deviceName.trim()) messages.push('Enter a device name.')
   if (!form.brand.trim()) messages.push('Select a brand.')
   if (!form.issues.trim()) messages.push('Enter the repair issues.')
   if (form.serviceCharge < 0) messages.push('Service charge cannot be negative.')
@@ -265,6 +268,7 @@ watch([customerNameFilter, phoneNumberFilter, phoneModelFilter, jobNumberFilter]
 onMounted(() => {
   loadBrands()
   loadIssues()
+  loadDeviceDropdownOptions()
   loadCurrentGeneralReport()
 })
 
@@ -400,6 +404,7 @@ function resetForm() {
   form.phoneNumber = ''
   form.deviceType = ''
   form.deviceModel = ''
+  form.deviceName = ''
   form.brand = ''
   form.issues = ''
   form.pickedDates = ''
@@ -446,6 +451,7 @@ async function createCustomer() {
         phoneNumber: form.phoneNumber.trim(),
         deviceType: form.deviceType.trim(),
         deviceModel: form.deviceModel.trim(),
+        deviceName: form.deviceName.trim(),
         brand: form.brand.trim(),
         issues: form.issues.trim(),
         ...(form.pickedDates ? { pickedDates: new Date(form.pickedDates).toISOString() } : {}),
@@ -705,7 +711,8 @@ async function createCustomer() {
                     </span>
                   </td>
                   <td class="px-3 py-3 whitespace-nowrap">
-                    {{ record.customer.deviceType }} | {{ record.customer.deviceModel }}
+                    {{ record.customer.deviceType }} | {{ record.customer.deviceName || '—' }} |
+                    {{ record.customer.deviceModel }}
                   </td>
                   <td class="px-3 py-3">{{ record.customer.brand }}</td>
                   <td class="max-w-64 px-3 py-3">
@@ -834,7 +841,30 @@ async function createCustomer() {
                 />
               </UFormField>
               <UFormField label="Device model" required>
-                <UInput v-model="form.deviceModel" required class="w-full" />
+                <USelectMenu
+                  v-model="form.deviceModel"
+                  :items="deviceModelOptions"
+                  searchable
+                  create-item
+                  @create="form.deviceModel = $event"
+                  placeholder="Search device model"
+                  required
+                  class="w-full"
+                  :ui="{ content: 'z-[1100]' }"
+                />
+              </UFormField>
+              <UFormField label="Device name" required>
+                <USelectMenu
+                  v-model="form.deviceName"
+                  :items="deviceNameOptions"
+                  searchable
+                  create-item
+                  @create="form.deviceName = $event"
+                  placeholder="Search device name"
+                  required
+                  class="w-full"
+                  :ui="{ content: 'z-[1100]' }"
+                />
               </UFormField>
               <UFormField label="Brand" required>
                 <USelect
@@ -940,7 +970,17 @@ async function createCustomer() {
                   />
                 </UFormField>
                 <UFormField label="Device model" required>
-                  <UInput v-model="device.deviceModel" required class="w-full" />
+                  <USelectMenu
+                    v-model="device.deviceModel"
+                    :items="deviceModelOptions"
+                    searchable
+                    create-item
+                    @create="device.deviceModel = $event"
+                    placeholder="Search device model"
+                    required
+                    class="w-full"
+                    :ui="{ content: 'z-[1100]' }"
+                  />
                 </UFormField>
                 <UFormField label="Brand" required>
                   <USelect

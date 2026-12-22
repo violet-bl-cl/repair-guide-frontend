@@ -121,6 +121,8 @@ const createdDate = (record: GeneralCustomer) =>
               <dd class="text-right">{{ customer.customer.deviceType || '—' }}</dd>
               <dt class="text-muted">Device model</dt>
               <dd class="text-right">{{ customer.customer.deviceModel || '—' }}</dd>
+              <dt class="text-muted">Device name</dt>
+              <dd class="text-right">{{ customer.customer.deviceName || '—' }}</dd>
               <dt class="text-muted">Brand</dt>
               <dd class="text-right">{{ customer.customer.brand || '—' }}</dd>
               <dt class="text-muted">Picked date</dt>

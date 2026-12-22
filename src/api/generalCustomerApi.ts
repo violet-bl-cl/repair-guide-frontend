@@ -25,6 +25,11 @@ export type GeneralCustomerReport = {
   total: number
 }
 
+export type DeviceDropdownOptions = {
+  deviceModels: string[]
+  deviceNames: string[]
+}
+
 export type PopularModelReport = {
   deviceModel: string
   deviceType: string
@@ -56,6 +61,7 @@ export type GeneralCustomer = {
     phoneNumber: string
     deviceType: string
     deviceModel: string
+    deviceName: string
     brand: string
     issues?: string
     createdTime?: string
@@ -97,6 +103,14 @@ export async function getGeneralCustomers(
     signal,
   })
   return data
+}
+
+export async function getDeviceDropdownOptions(): Promise<DeviceDropdownOptions> {
+  const { data } = await apiClient.get<DeviceDropdownOptions>('/generalCustomer/device-models')
+  return {
+    deviceModels: Array.isArray(data.deviceModels) ? data.deviceModels : [],
+    deviceNames: Array.isArray(data.deviceNames) ? data.deviceNames : [],
+  }
 }
 
 export async function getCurrentGeneralReport(

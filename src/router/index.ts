@@ -7,6 +7,7 @@ import GeneralCustomerList from '@/views/GeneralCustomerList.vue'
 import RequestCustomerList from '@/views/RequestCustomerList.vue'
 import SalesReport from '@/views/SalesReport.vue'
 import Statistics from '@/views/Statistics.vue'
+import WarrentyReport from '@/views/WarrentyReport.vue'
 import { getToken } from '@/auth/authStorage.ts'
 
 const router = createRouter({
@@ -46,6 +47,11 @@ const router = createRouter({
       path: '/statistics',
       name: 'statistics',
       component: Statistics,
+    },
+    {
+      path: '/warrenty-report',
+      name: 'warrenty-report',
+      component: WarrentyReport,
     },
     {
       path: '/',

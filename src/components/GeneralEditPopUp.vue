@@ -14,6 +14,7 @@ import {
 } from '@/constants/generalCustomer'
 import { useBrands } from '@/composables/useBrands'
 import { useCategoryItems } from '@/composables/useCategoryItems'
+import { useDeviceDropdownOptions } from '@/composables/useDeviceDropdownOptions'
 import { formatPhoneNumber } from '@/utils/phoneNumber'
 import { useToast } from '@nuxt/ui/runtime/composables/useToast.js'
 import { updateRequest, type RequestRecord } from '@/api/requestApi'
@@ -27,6 +28,7 @@ const open = defineModel<boolean>('open', { default: false })
 const toast = useToast()
 const { brands, loadBrands } = useBrands()
 const { items: issueItems, loadItems: loadIssues } = useCategoryItems('issue')
+const { deviceModelOptions, deviceNameOptions, loadDeviceDropdownOptions } = useDeviceDropdownOptions()
 const saving = ref(false)
 const customerId = computed(() =>
   props.resource === 'request'
@@ -51,12 +53,14 @@ const additionalDevicesInvalid = computed(() => form.additionalDevices.some((dev
 
 loadBrands()
 loadIssues()
+loadDeviceDropdownOptions()
 
 const form = reactive({
   customerName: '',
   phoneNumber: '',
   deviceType: '',
   deviceModel: '',
+  deviceName: '',
   brand: '',
   issues: '',
   pickedDates: '',
@@ -93,6 +97,7 @@ function loadCustomer(customer: GeneralCustomer) {
   form.phoneNumber = String(details?.phoneNumber ?? '')
   form.deviceType = String(details?.deviceType ?? '')
   form.deviceModel = String(details?.deviceModel ?? '')
+  form.deviceName = String(details?.deviceName ?? '')
   form.brand = String(details?.brand ?? '')
   form.issues = String(details?.issues ?? '')
   form.pickedDates = toLocalDateTime(details?.pickedDates)
@@ -164,6 +169,7 @@ async function saveChanges() {
         phoneNumber: form.phoneNumber.trim(),
         deviceType: form.deviceType.trim(),
         deviceModel: form.deviceModel.trim(),
+        deviceName: form.deviceName.trim(),
         brand: form.brand.trim(),
         issues: form.issues.trim(),
         ...(form.pickedDates ? { pickedDates: toIsoDateTime(form.pickedDates) } : {}),
@@ -241,7 +247,30 @@ async function saveChanges() {
               />
             </UFormField>
             <UFormField label="Device model" required>
-              <UInput v-model="form.deviceModel" required class="w-full" />
+              <USelectMenu
+                v-model="form.deviceModel"
+                :items="deviceModelOptions"
+                searchable
+                create-item
+                @create="form.deviceModel = $event"
+                placeholder="Search device model"
+                required
+                class="w-full"
+                :ui="{ content: 'z-[1100]' }"
+              />
+            </UFormField>
+            <UFormField label="Device name" required>
+              <USelectMenu
+                v-model="form.deviceName"
+                :items="deviceNameOptions"
+                searchable
+                create-item
+                @create="form.deviceName = $event"
+                placeholder="Search device name"
+                required
+                class="w-full"
+                :ui="{ content: 'z-[1100]' }"
+              />
             </UFormField>
             <UFormField label="Brand" required>
               <USelect
@@ -337,7 +366,17 @@ async function saveChanges() {
                 <USelect v-model="device.deviceType" :items="deviceTypeOptions" required class="w-full" :ui="{ content: 'z-[1100]' }" />
               </UFormField>
               <UFormField label="Device model" required>
-                <UInput v-model="device.deviceModel" required class="w-full" />
+                <USelectMenu
+                  v-model="device.deviceModel"
+                  :items="deviceModelOptions"
+                  searchable
+                  create-item
+                  @create="device.deviceModel = $event"
+                  placeholder="Search device model"
+                  required
+                  class="w-full"
+                  :ui="{ content: 'z-[1100]' }"
+                />
               </UFormField>
               <UFormField label="Brand" required>
                 <USelect v-model="device.brand" :items="brandOptions" required class="w-full" :ui="{ content: 'z-[1100]' }" />
@@ -446,6 +485,7 @@ async function saveChanges() {
             !form.phoneNumber?.trim() ||
             !form.deviceType?.trim() ||
             !form.deviceModel?.trim() ||
+            !form.deviceName?.trim() ||
             !form.brand?.trim() ||
             form.serviceCharge < 0 ||
             form.paymentHistories.some((payment) => Number(payment.deposit) < 0) ||
