@@ -38,16 +38,8 @@ body {
   margin: 0;
   padding: 0;
   width: 100%;
-  /* iOS 12 does not understand dynamic viewport units. */
-  height: 100vh;
   height: 100dvh;
   overflow: hidden;
-}
-
-/* Keep the app shell usable on Safari 12, where the h-dvh utility is ignored. */
-.app-shell,
-.app-public-shell {
-  height: 100vh;
 }
 
 /* Shared minimal controls: white surfaces, dark text, and quiet interaction states. */
@@ -228,7 +220,7 @@ button[data-slot='base']:disabled {
 
   .mobile-page-shell {
     height: auto !important;
-    min-height: calc(100vh - 4rem) !important;
+    min-height: calc(100dvh - 4rem) !important;
     overflow: visible !important;
   }
 

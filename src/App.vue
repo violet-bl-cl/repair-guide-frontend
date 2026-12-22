@@ -99,7 +99,7 @@ onBeforeUnmount(() => {
       <div
         v-if="isAuthenticated && route.name !== 'login' && route.name !== 'not-found'"
         key="authenticated-shell"
-        class="app-shell flex h-dvh w-full overflow-hidden"
+        class="flex h-dvh w-full overflow-hidden"
       >
         <USidebar
           v-model:open="sidebarOpen"
@@ -251,7 +251,7 @@ onBeforeUnmount(() => {
         </USlideover>
       </div>
 
-      <main v-else key="public-shell" class="app-public-shell h-dvh overflow-auto">
+      <main v-else key="public-shell" class="h-dvh overflow-auto">
         <RouterView v-slot="{ Component, route: currentRoute }">
           <Transition name="fade">
             <component :is="Component" :key="currentRoute.fullPath" />

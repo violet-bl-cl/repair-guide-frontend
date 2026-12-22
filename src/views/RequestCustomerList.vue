@@ -102,7 +102,7 @@ function money(value?: number) { return new Intl.NumberFormat('en-NZ', { style: 
 </script>
 
 <template>
-  <section class="mobile-page-shell flex h-[calc(100vh-6rem)] min-h-0 w-full min-w-0 max-w-full flex-col gap-4">
+  <section class="mobile-page-shell flex h-[calc(100dvh-6rem)] min-h-0 w-full min-w-0 max-w-full flex-col gap-4">
     <header class="flex shrink-0 flex-wrap items-center justify-between gap-3">
       <div><h1 class="text-xl font-semibold">Requests</h1><p class="mt-1 text-sm text-muted">{{ total }} request records</p></div>
       <div class="flex items-center gap-2"><UButton icon="i-lucide-refresh-cw" color="neutral" variant="outline" aria-label="Refresh requests" :loading="loading" @click="loadRequests" /><UButton label="Add request" icon="i-lucide-user-round-plus" color="neutral" variant="outline" @click="requestAddOpen = true" /></div>
