@@ -186,6 +186,7 @@ const form = reactive({
   phoneNumber: '',
   deviceType: '',
   deviceModel: '',
+  deviceName: '',
   brand: '',
   issues: '',
   pickedDates: '',
